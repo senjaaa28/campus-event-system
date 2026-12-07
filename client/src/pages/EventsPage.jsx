@@ -4,6 +4,8 @@ import { dateParts, formatDate } from '../format'
 import { accentClass, eventEmoji, LEVEL_LABELS, quotaLevel } from '../eventVisuals'
 import Confetti from '../components/Confetti'
 import EditEventModal from '../components/EditEventModal'
+import Toasts from '../components/Toasts'
+import { useToasts } from '../useToasts'
 
 const FILTERS = [
   { key: 'all', label: 'Semua' },
@@ -65,16 +67,20 @@ export default function EventsPage({ role, onNavigate }) {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  // Pesan hasil klaim per event: { [eventId]: { type: 'success' | 'error', text } }
+  // Pesan sukses edit per event untuk panitia: { [eventId]: { type, text } }
   const [messages, setMessages] = useState({})
   const [claimingId, setClaimingId] = useState(null)
   // Penghitung untuk memicu ulang efek confetti setiap klaim berhasil.
   const [confettiBurst, setConfettiBurst] = useState(0)
   const [filter, setFilter] = useState('all')
-  // Jumlah tiket milik mahasiswa untuk kartu statistik (null = belum/tidak tersedia).
-  const [myTicketCount, setMyTicketCount] = useState(null)
+  // Tiket milik mahasiswa dari GET /tickets/me (null = belum/tidak tersedia).
+  const [myTickets, setMyTickets] = useState(null)
   // Event yang sedang diedit panitia (null = modal tertutup).
   const [editingEvent, setEditingEvent] = useState(null)
+  const { toasts, show: showToast, dismiss: dismissToast } = useToasts()
+
+  // event_id -> tiket milik mahasiswa, untuk menandai kartu yang sudah diklaim.
+  const ticketByEvent = new Map((myTickets || []).map((t) => [t.event_id, t]))
 
   async function loadEvents() {
     try {
@@ -87,34 +93,46 @@ export default function EventsPage({ role, onNavigate }) {
     }
   }
 
-  // Statistik "Tiket saya" hanya pelengkap tampilan; jika gagal, kartu menampilkan "-".
-  function fetchMyTicketCount() {
+  // Tiket saya hanya pelengkap tampilan; jika gagal, kartu tetap bisa diklaim seperti biasa.
+  function fetchMyTickets() {
     return api('GET', '/tickets/me')
-      .then((tickets) => setMyTicketCount(tickets.length))
-      .catch(() => setMyTicketCount(null))
+      .then(setMyTickets)
+      .catch(() => setMyTickets(null))
   }
 
+  // Pemuatan awal (isinya sama dengan loadEvents, ditulis sebagai promise chain untuk effect).
   useEffect(() => {
-    loadEvents()
+    api('GET', '/events')
+      .then((list) => {
+        setEvents(list)
+        setError('')
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
     if (role === 'mahasiswa') {
       api('GET', '/tickets/me')
-        .then((tickets) => setMyTicketCount(tickets.length))
-        .catch(() => setMyTicketCount(null))
+        .then((tickets) => setMyTickets(tickets))
+        .catch(() => setMyTickets(null))
     }
   }, [role])
 
   async function claim(eventId) {
     setClaimingId(eventId)
     try {
-      await api('POST', `/events/${eventId}/claim`)
-      setMessages((m) => ({
-        ...m,
-        [eventId]: { type: 'success', text: 'Tiket berhasil diklaim. Lihat di menu Tiket Saya.' },
-      }))
+      const ticket = await api('POST', `/events/${eventId}/claim`)
+      // Kartu langsung berubah ke "Tiket Anda" dan sisa kuota berkurang tanpa refresh.
+      setMyTickets((list) => [...(list || []), ticket])
+      setEvents((list) =>
+        list.map((e) =>
+          e.id === eventId ? { ...e, available_quota: Math.max(0, e.available_quota - 1) } : e
+        )
+      )
       setConfettiBurst((n) => n + 1)
-      fetchMyTicketCount()
+      showToast('success', 'Tiket berhasil diklaim! Lihat di menu Tiket Saya.')
     } catch (err) {
-      setMessages((m) => ({ ...m, [eventId]: { type: 'error', text: claimErrorMessage(err) } }))
+      showToast('error', claimErrorMessage(err))
+      // Mungkin tiket sudah diklaim dari tab/perangkat lain: sinkronkan tanda di kartu.
+      if (err.status === 409) fetchMyTickets()
     } finally {
       setClaimingId(null)
       loadEvents()
@@ -141,13 +159,14 @@ export default function EventsPage({ role, onNavigate }) {
     { icon: '📅', label: 'Jumlah event', value: events.length, tone: 'violet' },
     { icon: '🎫', label: 'Total tiket tersisa', value: totalRemaining, tone: 'pink' },
     role === 'mahasiswa'
-      ? { icon: '⭐', label: 'Tiket saya', value: myTicketCount ?? '-', tone: 'sky' }
+      ? { icon: '⭐', label: 'Tiket saya', value: myTickets ? myTickets.length : '-', tone: 'sky' }
       : { icon: '🔥', label: 'Event habis', value: soldOutCount, tone: 'sky' },
   ]
 
   return (
     <div className="events-page">
       {confettiBurst > 0 && <Confetti key={confettiBurst} />}
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
       {editingEvent && (
         <EditEventModal
           event={editingEvent}
@@ -244,10 +263,13 @@ export default function EventsPage({ role, onNavigate }) {
             const message = messages[event.id]
             const level = quotaLevel(event.available_quota, event.total_quota)
             const { day, month } = dateParts(event.event_date)
+            // Hanya untuk mahasiswa: tiket miliknya di event ini (jika ada).
+            const myTicket = role === 'mahasiswa' ? ticketByEvent.get(event.id) : undefined
+            const checkedIn = myTicket?.status === 'CHECKED_IN'
             return (
               <article
                 key={event.id}
-                className={`event-card ${accentClass(event)}`}
+                className={`event-card ${accentClass(event)}${myTicket ? ' owned' : ''}`}
                 style={{ '--i': index }}
               >
                 <div className="event-banner">
@@ -258,7 +280,14 @@ export default function EventsPage({ role, onNavigate }) {
                   <span className="event-icon" aria-hidden="true">
                     {eventEmoji(event)}
                   </span>
-                  <span className={`status status-${level}`}>{LEVEL_LABELS[level]}</span>
+                  <div className="banner-badges">
+                    <span className={`status status-${level}`}>{LEVEL_LABELS[level]}</span>
+                    {myTicket && (
+                      <span className={checkedIn ? 'owned-badge used' : 'owned-badge'}>
+                        {checkedIn ? '🎟️ Sudah check-in' : '✅ Tiket Anda'}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="event-body">
@@ -279,7 +308,21 @@ export default function EventsPage({ role, onNavigate }) {
                     level={level}
                   />
 
-                  {role === 'mahasiswa' && (
+                  {role === 'mahasiswa' && myTicket && (
+                    <button
+                      type="button"
+                      className="owned-btn block"
+                      onClick={() => onNavigate('tickets')}
+                    >
+                      <span aria-hidden="true">🎫</span> Lihat Tiket Saya
+                    </button>
+                  )}
+                  {role === 'mahasiswa' && !myTicket && event.available_quota === 0 && (
+                    <button type="button" className="soldout-btn block" disabled>
+                      Kuota Habis
+                    </button>
+                  )}
+                  {role === 'mahasiswa' && !myTicket && event.available_quota > 0 && (
                     <button
                       type="button"
                       className="primary block"
