@@ -42,7 +42,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | POST | /api/events/:id/claim | mahasiswa | klaim tiket |
 | GET | /api/tickets/me | mahasiswa | tiket saya |
 | DELETE | /api/tickets/:id | mahasiswa | batalkan tiket milik sendiri (hanya ACTIVE) |
-| POST | /api/checkin | panitia | check-in `{ "ticket_code": "...", "event_id": 1 }` (event_id opsional, dikirim saat scan QR) |
+| POST | /api/checkin | panitia | check-in `{ "ticket_code": "...", "event_id": 1 }` (event_id wajib, baik scan QR maupun manual) |
 
 Error format: `{ "error": "pesan singkat" }`
 
@@ -87,15 +87,16 @@ di langkah 1: jika dua pembatalan datang bersamaan, DELETE kedua menunggu kunci 
 mendapat `affectedRows = 0`, sehingga kuota hanya bertambah sekali.
 
 ## Alur check-in
+`event_id` wajib; tanpa event_id atau bukan bilangan bulat positif -> 400.
 Satu UPDATE bersyarat (aman jika kode yang sama dipindai dua kali bersamaan):
 ```
 UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW(), checked_in_by=?
-WHERE ticket_code = ? AND status='ACTIVE'
-  AND event_id = ?          -- hanya jika event_id dikirim
+WHERE ticket_code = ? AND status='ACTIVE' AND event_id = ?
 ```
 `affectedRows = 0` -> cek kode: tidak ada (404), milik event lain (409 "Tiket ini untuk event lain"),
 atau sudah dipakai (409). Respons sukses berisi data tiket + `student_name` + `event_title`.
 
-Client scan QR (html5-qrcode): panitia memilih event, kamera membaca kode lalu dikirim otomatis
+Client: kartu Scan QR dan form check-in manual sama-sama punya dropdown pilih event, jadi kedua
+jalur selalu mengirim event_id. Scan QR (html5-qrcode): kamera membaca kode lalu dikirim otomatis
 dengan event_id tersebut. Kode yang sama diabaikan selama 3 detik dan tidak dikirim selama request
 masih berjalan. Kamera dihentikan saat halaman ditinggalkan.

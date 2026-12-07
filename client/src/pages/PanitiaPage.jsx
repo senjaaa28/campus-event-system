@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from '../api'
+import { checkInRejectReason } from '../checkin'
+import EventSelect from '../components/EventSelect'
 
 // html5-qrcode cukup besar, jadi kartu scan hanya diunduh saat halaman Panitia dibuka.
 const ScanCheckIn = lazy(() => import('../components/ScanCheckIn'))
@@ -75,7 +77,8 @@ function CreateEventForm({ onCreated }) {
   )
 }
 
-function CheckInForm() {
+function CheckInForm({ events }) {
+  const [eventId, setEventId] = useState('')
   const [code, setCode] = useState('')
   const [message, setMessage] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -85,15 +88,17 @@ function CheckInForm() {
     setSaving(true)
     setMessage(null)
     try {
-      await api('POST', '/checkin', { ticket_code: code.trim() })
-      setMessage({ type: 'success', text: 'Check-in berhasil.' })
+      const ticket = await api('POST', '/checkin', {
+        ticket_code: code.trim(),
+        event_id: Number(eventId),
+      })
+      setMessage({
+        type: 'success',
+        text: `Check-in berhasil: ${ticket.student_name} (${ticket.event_title}).`,
+      })
       setCode('')
     } catch (err) {
-      const text =
-        err.status === 409 ? 'Tiket ini sudah dipakai untuk check-in.'
-        : err.status === 404 ? 'Kode tiket tidak ditemukan.'
-        : err.message
-      setMessage({ type: 'error', text })
+      setMessage({ type: 'error', text: checkInRejectReason(err) })
     } finally {
       setSaving(false)
     }
@@ -108,6 +113,7 @@ function CheckInForm() {
         Cadangan jika kamera tidak bisa dipakai: ketik kode tiket, atau arahkan pemindai QR USB
         ke kolom ini.
       </p>
+      <EventSelect events={events} value={eventId} onChange={setEventId} />
       <label>
         Kode tiket
         <input
@@ -124,7 +130,7 @@ function CheckInForm() {
         </p>
       )}
 
-      <button type="submit" className="primary block" disabled={saving}>
+      <button type="submit" className="primary block" disabled={saving || !eventId}>
         {saving ? 'Memproses...' : 'Check-in'}
       </button>
     </form>
@@ -134,7 +140,7 @@ function CheckInForm() {
 const TIPS = [
   { icon: '✍️', text: 'Gunakan judul yang singkat dan jelas, misalnya "Workshop UI/UX".' },
   { icon: '🎯', text: 'Kuota tidak bisa diubah setelah event dibuat, jadi tentukan dengan cermat.' },
-  { icon: '📸', text: 'Scan QR: pilih event dulu, tiket event lain otomatis ditolak.' },
+  { icon: '📸', text: 'Pilih event dulu, baik untuk scan maupun manual; tiket event lain ditolak.' },
   { icon: '📷', text: 'Pemindai QR USB bisa langsung dipakai di kolom kode tiket.' },
   { icon: '🔁', text: 'Setiap tiket hanya bisa check-in satu kali.' },
   { icon: '⏰', text: 'Buka meja check-in 30 menit sebelum acara agar tidak antre.' },
@@ -201,7 +207,7 @@ export default function PanitiaPage() {
           <Suspense fallback={<div className="card loading">Menyiapkan pemindai QR...</div>}>
             <ScanCheckIn events={events} />
           </Suspense>
-          <CheckInForm />
+          <CheckInForm events={events} />
           <CreateEventForm onCreated={loadEvents} />
         </div>
 

@@ -80,6 +80,7 @@ describe('Batal tiket: DELETE /api/tickets/:id', () => {
     const ticket = (await claim(eventId, mhsA)).body;
     const checkin = await h.request(baseUrl, 'POST', '/checkin', panitia.token, {
       ticket_code: ticket.ticket_code,
+      event_id: eventId,
     });
     assert.equal(checkin.status, 200);
 

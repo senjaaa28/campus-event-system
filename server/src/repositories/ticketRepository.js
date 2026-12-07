@@ -38,19 +38,14 @@ async function findByUser(userId) {
   return rows;
 }
 
-// UPDATE bersyarat: hanya tiket ACTIVE yang bisa di-check-in, sehingga tiket
-// tidak bisa check-in dua kali. Jika eventId diberikan (scan QR), tiket juga harus
-// milik event itu. Potongan SQL-nya tetap; nilainya selalu lewat parameter.
-// Mengembalikan true jika berhasil.
-async function markCheckedIn(ticketCode, checkedInBy, eventId = null) {
-  const params = [checkedInBy, ticketCode];
-  let sql = `UPDATE tickets SET status = 'CHECKED_IN', checked_in_at = NOW(), checked_in_by = ?
-     WHERE ticket_code = ? AND status = 'ACTIVE'`;
-  if (eventId !== null) {
-    sql += ' AND event_id = ?';
-    params.push(eventId);
-  }
-  const [result] = await pool.execute(sql, params);
+// UPDATE bersyarat: hanya tiket ACTIVE milik event yang dipilih yang bisa di-check-in,
+// sehingga tiket tidak bisa check-in dua kali atau di event lain. Mengembalikan true jika berhasil.
+async function markCheckedIn(ticketCode, checkedInBy, eventId) {
+  const [result] = await pool.execute(
+    `UPDATE tickets SET status = 'CHECKED_IN', checked_in_at = NOW(), checked_in_by = ?
+     WHERE ticket_code = ? AND status = 'ACTIVE' AND event_id = ?`,
+    [checkedInBy, ticketCode, eventId]
+  );
   return result.affectedRows === 1;
 }
 

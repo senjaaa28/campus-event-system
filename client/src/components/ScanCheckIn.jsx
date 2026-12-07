@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 import { api } from '../api'
+import { checkInRejectReason } from '../checkin'
+import EventSelect from './EventSelect'
 
 const READER_ID = 'qr-reader'
 const SAME_CODE_COOLDOWN_MS = 3000
@@ -22,16 +24,6 @@ function cameraErrorMessage(err) {
     return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.'
   }
   return 'Kamera tidak bisa dibuka. Gunakan check-in manual sebagai cadangan.'
-}
-
-// Alasan penolakan dari respons backend.
-function rejectReason(err) {
-  if (err.status === 409 && err.message === 'Tiket ini untuk event lain') {
-    return 'Tiket ini untuk event lain.'
-  }
-  if (err.status === 409) return 'Tiket sudah dipakai untuk check-in.'
-  if (err.status === 404) return 'Kode tiket tidak dikenal.'
-  return err.message
 }
 
 async function stopScanner(scanner) {
@@ -100,7 +92,7 @@ export default function ScanCheckIn({ events }) {
         event: ticket.event_title,
       })
     } catch (err) {
-      showResult({ type: 'error', title: '❌ Check-in ditolak', reason: rejectReason(err) })
+      showResult({ type: 'error', title: '❌ Check-in ditolak', reason: checkInRejectReason(err) })
     } finally {
       // Jeda 3 detik dihitung sejak hasil terakhir, bukan sejak kode pertama terbaca.
       lastScanRef.current = { code, time: Date.now() }
@@ -147,21 +139,12 @@ export default function ScanCheckIn({ events }) {
       </h3>
       <p className="muted">Pilih event yang sedang dilayani, lalu arahkan kamera ke QR tiket peserta.</p>
 
-      <label>
-        Event
-        <select
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          disabled={scanning || starting}
-        >
-          <option value="">Pilih event...</option>
-          {(events || []).map((ev) => (
-            <option key={ev.id} value={ev.id}>
-              {ev.title}
-            </option>
-          ))}
-        </select>
-      </label>
+      <EventSelect
+        events={events}
+        value={eventId}
+        onChange={setEventId}
+        disabled={scanning || starting}
+      />
 
       <div className="scan-stage">
         <div id={READER_ID} className="scan-video" />

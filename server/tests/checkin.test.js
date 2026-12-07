@@ -37,10 +37,10 @@ describe('Check-in: POST /api/checkin', () => {
     await h.pool.end();
   });
 
-  test('sukses (manual, tanpa event_id): 200, CHECKED_IN, checked_in_by tercatat', async () => {
+  test('sukses: 200, CHECKED_IN, checked_in_by tercatat, nama mahasiswa + judul event', async () => {
     const code = await claimCode(eventId);
 
-    const res = await checkIn({ ticket_code: code });
+    const res = await checkIn({ ticket_code: code, event_id: eventId });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.ticket_code, code);
@@ -57,7 +57,7 @@ describe('Check-in: POST /api/checkin', () => {
 
   test('kode sudah dipakai: 409', async () => {
     const code = await claimCode(otherEventId);
-    assert.equal((await checkIn({ ticket_code: code })).status, 200);
+    assert.equal((await checkIn({ ticket_code: code, event_id: otherEventId })).status, 200);
 
     const res = await checkIn({ ticket_code: code, event_id: otherEventId });
 
@@ -113,6 +113,17 @@ describe('Check-in: POST /api/checkin', () => {
 
     assert.equal(res.status, 404);
     assert.deepEqual(res.body, { error: 'Tiket tidak ditemukan' });
+  });
+
+  test('tanpa event_id: 400, tiket tetap ACTIVE', async () => {
+    const mhsTanpa = await h.createUser('mahasiswa', 'checkin-tanpa-event');
+    const code = await claimCode(eventId, mhsTanpa);
+
+    const res = await checkIn({ ticket_code: code });
+
+    assert.equal(res.status, 400);
+    assert.deepEqual(res.body, { error: 'event_id wajib diisi' });
+    assert.equal((await ticketRow(code)).status, 'ACTIVE');
   });
 
   test('event_id tidak valid: 400', async () => {
