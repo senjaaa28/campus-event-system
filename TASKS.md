@@ -55,3 +55,10 @@
 - [x] Backend: DELETE /api/events/:id (panitia, 404 tidak ada, 409 masih punya tiket)
 - [x] Tes hapus: event kosong sukses, event bertiket 409, mahasiswa 403, event tidak ada 404
 - [x] Client: tombol Hapus di samping Edit + dialog konfirmasi berisi judul event, pesan 409 jelas
+
+## 13. Scan QR
+- [x] Dokumen: FR-11, BR-11, BR-12, acceptance criteria, kolom checked_in_by, event_id opsional
+- [x] Database: kolom tickets.checked_in_by (nullable, FK users.id)
+- [x] Backend: POST /api/checkin dengan event_id opsional, catat checked_in_by, 409 event lain, respons berisi nama mahasiswa + judul event
+- [x] Tes: checked_in_by tercatat, event lain 409 + tetap ACTIVE, check-in paralel 1x 200 1x 409, kode tidak ada 404, mahasiswa 403
+- [x] Client: kartu Scan QR (html5-qrcode) di samping check-in manual, anti kirim ganda, kartu hasil, error izin kamera, kamera berhenti saat keluar

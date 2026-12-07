@@ -15,6 +15,8 @@ Pengguna: Mahasiswa, Panitia.
 - FR-08: Panitia dapat mengedit event (judul, deskripsi, lokasi, tanggal, kuota total).
 - FR-09: Mahasiswa dapat membatalkan tiket miliknya.
 - FR-10: Panitia dapat menghapus event.
+- FR-11: Panitia dapat memindai QR tiket dengan kamera untuk check-in, setelah memilih event yang
+  sedang dilayani. Hasil scan menampilkan nama mahasiswa dan judul event.
 
 ## Business Rules
 - BR-01: Kuota tidak pernah boleh kurang dari 0.
@@ -31,6 +33,9 @@ Pengguna: Mahasiswa, Panitia.
   pengembalian kuota (+1) terjadi atomik dalam satu transaksi, dan kuota hanya bertambah sekali
   walaupun pembatalan dikirim berulang/bersamaan.
 - BR-10: Event yang masih punya tiket (ACTIVE maupun CHECKED_IN) tidak boleh dihapus.
+- BR-11: Saat scan, tiket hanya sah untuk event yang dipilih panitia. Tiket event lain ditolak dan
+  statusnya tetap ACTIVE. Check-in manual tanpa event_id tetap berlaku untuk event mana pun.
+- BR-12: Setiap check-in mencatat panitia yang melakukannya (tickets.checked_in_by).
 
 ## Non-Functional Requirements
 - NFR-01: Konkurensi: 100 request klaim bersamaan untuk sisa kuota 5 menghasilkan tepat 5 sukses.
@@ -68,7 +73,11 @@ Pengguna: Mahasiswa, Panitia.
 | DELETE /api/tickets/:id | tiket sudah CHECKED_IN | 409 |
 | DELETE /api/tickets/:id | bukan mahasiswa | 403 |
 | DELETE /api/tickets/:id | dua pembatalan bersamaan | 1x 200, kuota hanya +1 |
-| POST /api/checkin | kode valid, belum dipakai | 200, status CHECKED_IN |
+| POST /api/checkin | kode valid, belum dipakai | 200, status CHECKED_IN, checked_in_by = panitia, berisi nama mahasiswa + judul event |
+| POST /api/checkin | event_id dikirim, tiket milik event lain | 409 "Tiket ini untuk event lain", tiket tetap ACTIVE |
+| POST /api/checkin | dua check-in bersamaan untuk kode yang sama | 1x 200, 1x 409 |
+| POST /api/checkin | bukan panitia | 403 |
+| POST /api/checkin | event_id dikirim tapi bukan bilangan bulat positif | 400 |
 | POST /api/checkin | kode sudah dipakai | 409 |
 | POST /api/checkin | kode tidak ada | 404 |
 | Tes konkurensi | 100 klaim, kuota 5 | 5x 201, 95x 409, kuota akhir 0 |

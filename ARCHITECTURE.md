@@ -26,7 +26,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
   CHECK (available_quota >= 0 AND available_quota <= total_quota))
 - tickets(id PK, event_id FK events.id, user_id FK users.id,
   ticket_code CHAR(36) UNIQUE, status ENUM('ACTIVE','CHECKED_IN') DEFAULT 'ACTIVE',
-  created_at, checked_in_at NULL,
+  created_at, checked_in_at NULL, checked_in_by NULL FK users.id (panitia yang check-in),
   UNIQUE (event_id, user_id))
 
 ## Kontrak API
@@ -42,7 +42,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | POST | /api/events/:id/claim | mahasiswa | klaim tiket |
 | GET | /api/tickets/me | mahasiswa | tiket saya |
 | DELETE | /api/tickets/:id | mahasiswa | batalkan tiket milik sendiri (hanya ACTIVE) |
-| POST | /api/checkin | panitia | check-in `{ "ticket_code": "..." }` |
+| POST | /api/checkin | panitia | check-in `{ "ticket_code": "...", "event_id": 1 }` (event_id opsional, dikirim saat scan QR) |
 
 Error format: `{ "error": "pesan singkat" }`
 
@@ -87,5 +87,15 @@ di langkah 1: jika dua pembatalan datang bersamaan, DELETE kedua menunggu kunci 
 mendapat `affectedRows = 0`, sehingga kuota hanya bertambah sekali.
 
 ## Alur check-in
-`UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW() WHERE ticket_code = ? AND status='ACTIVE'`
-`affectedRows = 0` -> cek kode ada (404) atau sudah dipakai (409).
+Satu UPDATE bersyarat (aman jika kode yang sama dipindai dua kali bersamaan):
+```
+UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW(), checked_in_by=?
+WHERE ticket_code = ? AND status='ACTIVE'
+  AND event_id = ?          -- hanya jika event_id dikirim
+```
+`affectedRows = 0` -> cek kode: tidak ada (404), milik event lain (409 "Tiket ini untuk event lain"),
+atau sudah dipakai (409). Respons sukses berisi data tiket + `student_name` + `event_title`.
+
+Client scan QR (html5-qrcode): panitia memilih event, kamera membaca kode lalu dikirim otomatis
+dengan event_id tersebut. Kode yang sama diabaikan selama 3 detik dan tidak dikirim selama request
+masih berjalan. Kamera dihentikan saat halaman ditinggalkan.

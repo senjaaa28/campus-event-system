@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from '../api'
+
+// html5-qrcode cukup besar, jadi kartu scan hanya diunduh saat halaman Panitia dibuka.
+const ScanCheckIn = lazy(() => import('../components/ScanCheckIn'))
 
 const EMPTY_EVENT = { title: '', description: '', venue: '', event_date: '', quota: '' }
 
@@ -29,7 +32,7 @@ function CreateEventForm({ onCreated }) {
   }
 
   return (
-    <form className="card form accent-1" style={{ '--i': 0 }} onSubmit={handleSubmit}>
+    <form className="card form accent-1" style={{ '--i': 2 }} onSubmit={handleSubmit}>
       <h3>
         <span aria-hidden="true">✨</span> Buat Event
       </h3>
@@ -99,11 +102,11 @@ function CheckInForm() {
   return (
     <form className="card form accent-2" style={{ '--i': 1 }} onSubmit={handleSubmit}>
       <h3>
-        <span aria-hidden="true">📷</span> Check-in Tiket
+        <span aria-hidden="true">⌨️</span> Check-in Manual
       </h3>
       <p className="muted">
-        Ketik kode tiket, atau arahkan pemindai QR ke kolom ini (pemindai mengetik kodenya
-        otomatis).
+        Cadangan jika kamera tidak bisa dipakai: ketik kode tiket, atau arahkan pemindai QR USB
+        ke kolom ini.
       </p>
       <label>
         Kode tiket
@@ -131,6 +134,7 @@ function CheckInForm() {
 const TIPS = [
   { icon: '✍️', text: 'Gunakan judul yang singkat dan jelas, misalnya "Workshop UI/UX".' },
   { icon: '🎯', text: 'Kuota tidak bisa diubah setelah event dibuat, jadi tentukan dengan cermat.' },
+  { icon: '📸', text: 'Scan QR: pilih event dulu, tiket event lain otomatis ditolak.' },
   { icon: '📷', text: 'Pemindai QR USB bisa langsung dipakai di kolom kode tiket.' },
   { icon: '🔁', text: 'Setiap tiket hanya bisa check-in satu kali.' },
   { icon: '⏰', text: 'Buka meja check-in 30 menit sebelum acara agar tidak antre.' },
@@ -194,11 +198,14 @@ export default function PanitiaPage() {
 
       <div className="panitia-layout">
         <div className="panitia-forms">
-          <CreateEventForm onCreated={loadEvents} />
+          <Suspense fallback={<div className="card loading">Menyiapkan pemindai QR...</div>}>
+            <ScanCheckIn events={events} />
+          </Suspense>
           <CheckInForm />
+          <CreateEventForm onCreated={loadEvents} />
         </div>
 
-        <aside className="tips" style={{ '--i': 2 }}>
+        <aside className="tips" style={{ '--i': 3 }}>
           <h3>
             <span aria-hidden="true">💡</span> Tips panitia
           </h3>

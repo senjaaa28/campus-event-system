@@ -101,6 +101,7 @@ button:disabled {
 }
 
 input,
+select,
 textarea {
   font: inherit;
   color: var(--text);
@@ -114,6 +115,7 @@ textarea {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--accent-violet);
@@ -1433,6 +1435,90 @@ label {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   align-items: start;
+}
+
+/* Scan QR */
+.scan-stage {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-height: 340px;
+  margin: 0 auto 0.9rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #1f1838;
+}
+
+.scan-video,
+.scan-video video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+.scan-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  color: #d9d3f0;
+  font-weight: 600;
+}
+
+.scan-placeholder span {
+  font-size: 2.4rem;
+}
+
+.scan-busy {
+  position: absolute;
+  left: 50%;
+  bottom: 0.8rem;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.scan-result {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.9rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  border: 3px solid;
+  font-size: 1rem;
+  animation: pop 0.35s ease;
+}
+
+.scan-result strong {
+  font-size: 1.3rem;
+}
+
+.scan-result-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.scan-result.success {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+
+.scan-result.error {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.scan-hint {
+  margin: 0.6rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
 }
 
 .tips {

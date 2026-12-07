@@ -60,21 +60,34 @@ async function getMyTickets(userId) {
   return ticketRepository.findByUser(userId);
 }
 
-// Check-in (lihat "Alur check-in" di ARCHITECTURE.md).
-async function checkIn(ticketCode) {
+// Check-in (lihat "Alur check-in" di ARCHITECTURE.md, BR-11 dan BR-12).
+// rawEventId opsional: dikirim saat scan QR, tidak dikirim pada input manual.
+async function checkIn(ticketCode, rawEventId, panitiaId) {
   if (typeof ticketCode !== 'string' || ticketCode.trim() === '') {
     throw new HttpError(400, 'ticket_code wajib diisi');
   }
   const code = ticketCode.trim();
 
-  const checkedIn = await ticketRepository.markCheckedIn(code);
+  let eventId = null;
+  if (rawEventId !== undefined && rawEventId !== null) {
+    eventId = parseEventId(rawEventId);
+    if (!eventId) {
+      throw new HttpError(400, 'event_id tidak valid');
+    }
+  }
+
+  const checkedIn = await ticketRepository.markCheckedIn(code, panitiaId, eventId);
   if (!checkedIn) {
     const ticket = await ticketRepository.findByCode(code);
-    throw ticket
-      ? new HttpError(409, 'Tiket sudah dipakai untuk check-in')
-      : new HttpError(404, 'Tiket tidak ditemukan');
+    if (!ticket) {
+      throw new HttpError(404, 'Tiket tidak ditemukan');
+    }
+    if (eventId !== null && ticket.event_id !== eventId) {
+      throw new HttpError(409, 'Tiket ini untuk event lain');
+    }
+    throw new HttpError(409, 'Tiket sudah dipakai untuk check-in');
   }
-  return ticketRepository.findByCode(code);
+  return ticketRepository.findCheckInDetails(code);
 }
 
 // Id tiket dari URL; selain bilangan bulat positif dianggap tidak ada.

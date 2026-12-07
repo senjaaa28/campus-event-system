@@ -1,7 +1,7 @@
 const pool = require('../db');
 
 const TICKET_COLUMNS =
-  'id, event_id, user_id, ticket_code, status, created_at, checked_in_at';
+  'id, event_id, user_id, ticket_code, status, created_at, checked_in_at, checked_in_by';
 
 // Dipakai di dalam transaksi klaim, jadi menerima koneksi (conn) dari service.
 async function create(conn, { eventId, userId, ticketCode }) {
@@ -39,14 +39,34 @@ async function findByUser(userId) {
 }
 
 // UPDATE bersyarat: hanya tiket ACTIVE yang bisa di-check-in, sehingga tiket
-// tidak bisa check-in dua kali. Mengembalikan true jika berhasil.
-async function markCheckedIn(ticketCode) {
-  const [result] = await pool.execute(
-    `UPDATE tickets SET status = 'CHECKED_IN', checked_in_at = NOW()
-     WHERE ticket_code = ? AND status = 'ACTIVE'`,
+// tidak bisa check-in dua kali. Jika eventId diberikan (scan QR), tiket juga harus
+// milik event itu. Potongan SQL-nya tetap; nilainya selalu lewat parameter.
+// Mengembalikan true jika berhasil.
+async function markCheckedIn(ticketCode, checkedInBy, eventId = null) {
+  const params = [checkedInBy, ticketCode];
+  let sql = `UPDATE tickets SET status = 'CHECKED_IN', checked_in_at = NOW(), checked_in_by = ?
+     WHERE ticket_code = ? AND status = 'ACTIVE'`;
+  if (eventId !== null) {
+    sql += ' AND event_id = ?';
+    params.push(eventId);
+  }
+  const [result] = await pool.execute(sql, params);
+  return result.affectedRows === 1;
+}
+
+// Data tiket + nama mahasiswa + judul event, agar panitia bisa memverifikasi orangnya.
+async function findCheckInDetails(ticketCode) {
+  const [rows] = await pool.execute(
+    `SELECT t.id, t.event_id, t.user_id, t.ticket_code, t.status, t.created_at,
+            t.checked_in_at, t.checked_in_by,
+            u.name AS student_name, e.title AS event_title
+     FROM tickets t
+     JOIN users u ON u.id = t.user_id
+     JOIN events e ON e.id = t.event_id
+     WHERE t.ticket_code = ?`,
     [ticketCode]
   );
-  return result.affectedRows === 1;
+  return rows[0] || null;
 }
 
 // Dua fungsi di bawah dipakai di dalam transaksi batal tiket, jadi menerima koneksi (conn).
@@ -74,6 +94,7 @@ module.exports = {
   findByCode,
   findByUser,
   markCheckedIn,
+  findCheckInDetails,
   findOwned,
   deleteActiveOwned,
 };

@@ -11,8 +11,8 @@ async function myTickets(req, res) {
 }
 
 async function checkIn(req, res) {
-  const { ticket_code: ticketCode } = req.body || {};
-  const ticket = await ticketService.checkIn(ticketCode);
+  const { ticket_code: ticketCode, event_id: eventId } = req.body || {};
+  const ticket = await ticketService.checkIn(ticketCode, eventId, req.user.userId);
   res.status(200).json(ticket);
 }
 

@@ -42,8 +42,10 @@ CREATE TABLE tickets (
   status        ENUM('ACTIVE', 'CHECKED_IN') NOT NULL DEFAULT 'ACTIVE',
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   checked_in_at DATETIME NULL DEFAULT NULL,
+  checked_in_by INT UNSIGNED NULL DEFAULT NULL,
   CONSTRAINT fk_tickets_event FOREIGN KEY (event_id) REFERENCES events (id),
   CONSTRAINT fk_tickets_user FOREIGN KEY (user_id) REFERENCES users (id),
+  CONSTRAINT fk_tickets_checked_in_by FOREIGN KEY (checked_in_by) REFERENCES users (id),
   CONSTRAINT uq_tickets_code UNIQUE (ticket_code),
   CONSTRAINT uq_tickets_event_user UNIQUE (event_id, user_id)
 ) ENGINE = InnoDB;
