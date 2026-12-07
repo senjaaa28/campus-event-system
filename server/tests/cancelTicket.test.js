@@ -40,6 +40,23 @@ describe('Batal tiket: DELETE /api/tickets/:id', () => {
     assert.equal(await h.getAvailableQuota(eventId), 5);
   });
 
+  test('regresi: batal memakai id dari GET /tickets/me', async () => {
+    const eventId = await h.createEvent(panitia.id, 3);
+    assert.equal((await claim(eventId, mhsB)).status, 201);
+
+    const me = await h.request(baseUrl, 'GET', '/tickets/me', mhsB.token);
+    assert.equal(me.status, 200);
+    const mine = me.body.find((t) => t.event_id === eventId);
+    assert.ok(mine, 'tiket hasil klaim muncul di /tickets/me');
+
+    const res = await cancel(mine.id, mhsB);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { id: mine.id, event_id: eventId });
+    assert.equal(await ticketExists(mine.id), false);
+    assert.equal(await h.getAvailableQuota(eventId), 3);
+  });
+
   test('tiket milik orang lain: 404, tiket dan kuota tidak berubah', async () => {
     const eventId = await h.createEvent(panitia.id, 5);
     const ticket = (await claim(eventId, mhsA)).body;

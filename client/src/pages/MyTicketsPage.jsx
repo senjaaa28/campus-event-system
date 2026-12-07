@@ -8,7 +8,12 @@ import { useToasts } from '../useToasts'
 
 function cancelErrorMessage(err) {
   if (err.status === 409) return 'Tiket ini sudah dipakai untuk check-in, jadi tidak bisa dibatalkan.'
-  if (err.status === 404) return 'Tiket ini sudah tidak ada (mungkin sudah dibatalkan).'
+  // Hanya 404 dari service yang berarti tiketnya hilang. 404 lain (mis. "Endpoint
+  // tidak ditemukan" dari server versi lama) jangan disamarkan sebagai tiket hilang.
+  if (err.status === 404 && err.message === 'Tiket tidak ditemukan') {
+    return 'Tiket ini sudah tidak ada (mungkin sudah dibatalkan).'
+  }
+  if (err.status === 404) return `${err.message}. Coba restart server API.`
   return err.message
 }
 
