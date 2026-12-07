@@ -20,4 +20,9 @@ async function update(req, res) {
   res.status(200).json(event);
 }
 
-module.exports = { list, detail, create, update };
+async function remove(req, res) {
+  const result = await eventService.deleteEvent(req.params.id);
+  res.status(200).json(result);
+}
+
+module.exports = { list, detail, create, update, remove };

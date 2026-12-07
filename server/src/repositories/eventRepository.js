@@ -45,6 +45,17 @@ async function update(id, { title, description, venue, eventDate, totalQuota }) 
   return result.affectedRows === 1;
 }
 
+// Hapus event hanya jika belum punya tiket (BR-10). Mengembalikan true jika terhapus.
+// FK tickets.event_id tetap menolak penghapusan bila ada tiket yang masuk bersamaan.
+async function removeIfNoTickets(id) {
+  const [result] = await pool.execute(
+    `DELETE FROM events
+     WHERE id = ? AND NOT EXISTS (SELECT 1 FROM tickets WHERE event_id = ?)`,
+    [id, id]
+  );
+  return result.affectedRows === 1;
+}
+
 // Fungsi di bawah dipakai di dalam transaksi, jadi menerima koneksi (conn) dari service.
 
 // UPDATE bersyarat: kuota hanya berkurang jika masih >= 1. Tidak ada SELECT lebih dulu,
@@ -78,6 +89,7 @@ module.exports = {
   findById,
   create,
   update,
+  removeIfNoTickets,
   decrementAvailableQuota,
   incrementAvailableQuota,
   existsById,

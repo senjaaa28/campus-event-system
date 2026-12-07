@@ -4,6 +4,7 @@ import { dateParts, formatDate } from '../format'
 import { accentClass, eventEmoji, LEVEL_LABELS, quotaLevel } from '../eventVisuals'
 import Confetti from '../components/Confetti'
 import EditEventModal from '../components/EditEventModal'
+import ConfirmModal from '../components/ConfirmModal'
 import Toasts from '../components/Toasts'
 import { useToasts } from '../useToasts'
 
@@ -77,6 +78,10 @@ export default function EventsPage({ role, onNavigate }) {
   const [myTickets, setMyTickets] = useState(null)
   // Event yang sedang diedit panitia (null = modal tertutup).
   const [editingEvent, setEditingEvent] = useState(null)
+  // Event yang sedang dikonfirmasi untuk dihapus (null = dialog tertutup).
+  const [deletingEvent, setDeletingEvent] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const { toasts, show: showToast, dismiss: dismissToast } = useToasts()
 
   // event_id -> tiket milik mahasiswa, untuk menandai kartu yang sudah diklaim.
@@ -139,6 +144,34 @@ export default function EventsPage({ role, onNavigate }) {
     }
   }
 
+  function closeDelete() {
+    setDeletingEvent(null)
+    setDeleteError('')
+  }
+
+  async function confirmDelete() {
+    const event = deletingEvent
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await api('DELETE', `/events/${event.id}`)
+      closeDelete()
+      showToast('success', `Event "${event.title}" berhasil dihapus.`)
+      loadEvents()
+    } catch (err) {
+      if (err.status === 409) {
+        setDeleteError('Event masih punya tiket aktif, tidak bisa dihapus.')
+      } else if (err.status === 404) {
+        setDeleteError('Event ini sudah tidak ada.')
+        loadEvents()
+      } else {
+        setDeleteError(err.message)
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   function handleEventSaved(saved) {
     setEditingEvent(null)
     setMessages((m) => ({
@@ -167,6 +200,22 @@ export default function EventsPage({ role, onNavigate }) {
     <div className="events-page">
       {confettiBurst > 0 && <Confetti key={confettiBurst} />}
       <Toasts toasts={toasts} onDismiss={dismissToast} />
+      {deletingEvent && (
+        <ConfirmModal
+          title="Hapus event?"
+          confirmLabel="Ya, hapus"
+          busyLabel="Menghapus..."
+          busy={deleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onClose={closeDelete}
+        >
+          <p>
+            Event <strong>{deletingEvent.title}</strong> akan dihapus permanen.
+          </p>
+          <p className="muted">Event yang sudah punya tiket tidak bisa dihapus.</p>
+        </ConfirmModal>
+      )}
       {editingEvent && (
         <EditEventModal
           event={editingEvent}
@@ -333,14 +382,24 @@ export default function EventsPage({ role, onNavigate }) {
                     </button>
                   )}
                   {role === 'panitia' && (
-                    <button
-                      type="button"
-                      className="ghost block"
-                      aria-label={`Edit event ${event.title}`}
-                      onClick={() => setEditingEvent(event)}
-                    >
-                      <span aria-hidden="true">✏️</span> Edit
-                    </button>
+                    <div className="card-actions">
+                      <button
+                        type="button"
+                        className="ghost"
+                        aria-label={`Edit event ${event.title}`}
+                        onClick={() => setEditingEvent(event)}
+                      >
+                        <span aria-hidden="true">✏️</span> Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="danger-outline"
+                        aria-label={`Hapus event ${event.title}`}
+                        onClick={() => setDeletingEvent(event)}
+                      >
+                        <span aria-hidden="true">🗑️</span> Hapus
+                      </button>
+                    </div>
                   )}
                   {message && (
                     <p key={message.text} className={`msg ${message.type}`} role="status">

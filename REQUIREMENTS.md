@@ -14,6 +14,7 @@ Pengguna: Mahasiswa, Panitia.
 - FR-07: Registrasi mahasiswa: pengguna baru dapat membuat akun dengan nama, email, dan password.
 - FR-08: Panitia dapat mengedit event (judul, deskripsi, lokasi, tanggal, kuota total).
 - FR-09: Mahasiswa dapat membatalkan tiket miliknya.
+- FR-10: Panitia dapat menghapus event.
 
 ## Business Rules
 - BR-01: Kuota tidak pernah boleh kurang dari 0.
@@ -29,6 +30,7 @@ Pengguna: Mahasiswa, Panitia.
 - BR-09: Hanya tiket berstatus ACTIVE milik sendiri yang bisa dibatalkan. Penghapusan tiket dan
   pengembalian kuota (+1) terjadi atomik dalam satu transaksi, dan kuota hanya bertambah sekali
   walaupun pembatalan dikirim berulang/bersamaan.
+- BR-10: Event yang masih punya tiket (ACTIVE maupun CHECKED_IN) tidak boleh dihapus.
 
 ## Non-Functional Requirements
 - NFR-01: Konkurensi: 100 request klaim bersamaan untuk sisa kuota 5 menghasilkan tepat 5 sukses.
@@ -53,6 +55,10 @@ Pengguna: Mahasiswa, Panitia.
 | PUT /api/events/:id | event tidak ada | 404 |
 | PUT /api/events/:id | data tidak valid (kuota < 1, judul kosong) | 400 |
 | PUT /api/events/:id | kuota baru lebih kecil dari tiket terklaim | 409 |
+| DELETE /api/events/:id | panitia, event tanpa tiket | 200, event terhapus |
+| DELETE /api/events/:id | event masih punya tiket | 409 |
+| DELETE /api/events/:id | event tidak ada | 404 |
+| DELETE /api/events/:id | bukan panitia | 403 |
 | POST /api/events/:id/claim | berhasil | 201, kuota -1 |
 | POST /api/events/:id/claim | event tidak ada | 404 |
 | POST /api/events/:id/claim | kuota habis | 409 |

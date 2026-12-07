@@ -38,6 +38,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | GET | /api/events/:id | login | detail event |
 | POST | /api/events | panitia | buat event |
 | PUT | /api/events/:id | panitia | edit event `{ "title", "description", "venue", "event_date", "total_quota" }` |
+| DELETE | /api/events/:id | panitia | hapus event (hanya jika belum punya tiket) |
 | POST | /api/events/:id/claim | mahasiswa | klaim tiket |
 | GET | /api/tickets/me | mahasiswa | tiket saya |
 | DELETE | /api/tickets/:id | mahasiswa | batalkan tiket milik sendiri (hanya ACTIVE) |
@@ -65,6 +66,12 @@ WHERE id = ? AND ? >= total_quota - available_quota       -- kuota baru >= tiket
 `available_quota` di-SET sebelum `total_quota` karena MySQL mengevaluasi SET dari kiri ke kanan.
 Hasilnya `available_quota` baru = kuota baru - tiket terklaim.
 `affectedRows = 0` -> cek event ada (404) atau kuota baru lebih kecil dari tiket terklaim (409).
+
+## Alur hapus event
+`DELETE FROM events WHERE id = ? AND NOT EXISTS (SELECT 1 FROM tickets WHERE event_id = ?)`
+- `affectedRows = 0` -> cek event ada (409, masih punya tiket) atau tidak ada (404).
+- Foreign key `tickets.event_id` (tanpa ON DELETE CASCADE) menjadi pengaman terakhir: jika ada
+  klaim yang masuk bersamaan, MySQL menolak penghapusan (ER_ROW_IS_REFERENCED_2) dan dikirim 409.
 
 ## Alur batal tiket
 Dalam satu transaksi (`BEGIN ... COMMIT`):

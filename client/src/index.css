@@ -552,6 +552,19 @@ label {
   transform: scale(0.96);
 }
 
+/* Tombol Edit + Hapus berdampingan di kartu event (panitia). */
+.card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.card-actions .ghost,
+.card-actions .danger-outline {
+  padding: 0.6rem 0.9rem;
+  font-size: 0.92rem;
+}
+
 .ticket-bottom .danger-outline {
   display: flex;
   margin: 0.9rem auto 0;
@@ -736,9 +749,6 @@ label {
   margin-top: 1.1rem;
 }
 
-.event-body .ghost.block {
-  padding: 0.6rem 1.2rem;
-}
 
 /* =========================================================
    Pesan (animasi pop)

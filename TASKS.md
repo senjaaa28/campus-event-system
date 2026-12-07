@@ -50,3 +50,8 @@
 - [x] Backend: DELETE /api/tickets/:id (mahasiswa, transaksi: DELETE bersyarat ACTIVE lalu kuota +1)
 - [x] Tes batal: sukses + kuota +1, tiket orang lain 404, sudah check-in 409, batal paralel, klaim ulang
 - [x] Client: tombol Batalkan Tiket + dialog konfirmasi, kartu hilang beranimasi, toast
+
+## 12. Hapus Event
+- [x] Backend: DELETE /api/events/:id (panitia, 404 tidak ada, 409 masih punya tiket)
+- [x] Tes hapus: event kosong sukses, event bertiket 409, mahasiswa 403, event tidak ada 404
+- [x] Client: tombol Hapus di samping Edit + dialog konfirmasi berisi judul event, pesan 409 jelas

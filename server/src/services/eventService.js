@@ -110,4 +110,33 @@ async function updateEvent(rawId, input) {
   return eventRepository.findById(id);
 }
 
-module.exports = { listEvents, getEvent, createEvent, updateEvent, parseEventId };
+const HAS_TICKETS_MESSAGE = 'Event masih punya tiket, tidak bisa dihapus';
+
+// Hapus event (lihat "Alur hapus event" di ARCHITECTURE.md dan BR-10).
+async function deleteEvent(rawId) {
+  const id = parseEventId(rawId);
+  if (!id) {
+    throw new HttpError(404, 'Event tidak ditemukan');
+  }
+
+  let deleted;
+  try {
+    deleted = await eventRepository.removeIfNoTickets(id);
+  } catch (err) {
+    // Ada tiket yang masuk bersamaan: FK menolak penghapusan.
+    if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+      throw new HttpError(409, HAS_TICKETS_MESSAGE);
+    }
+    throw err;
+  }
+
+  if (!deleted) {
+    const event = await eventRepository.findById(id);
+    throw event
+      ? new HttpError(409, HAS_TICKETS_MESSAGE)
+      : new HttpError(404, 'Event tidak ditemukan');
+  }
+  return { id };
+}
+
+module.exports = { listEvents, getEvent, createEvent, updateEvent, deleteEvent, parseEventId };
