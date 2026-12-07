@@ -33,6 +33,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | Method | Path | Role | Fungsi |
 |---|---|---|---|
 | POST | /api/auth/login | publik | login |
+| POST | /api/auth/register | publik | registrasi mahasiswa `{ "name", "email", "password" }` (role selalu mahasiswa) |
 | GET | /api/events | login | daftar event |
 | GET | /api/events/:id | login | detail event |
 | POST | /api/events | panitia | buat event |

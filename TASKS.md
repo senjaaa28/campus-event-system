@@ -35,3 +35,8 @@
 ## 8. Final
 - [ ] README (cara install dan jalankan)
 - [ ] Siapkan demo: jalankan tes konkurensi di depan dosen
+
+## 9. Registrasi
+- [x] Backend: POST /api/auth/register (validasi, bcrypt, role selalu mahasiswa, 409 email duplikat)
+- [x] Tes registrasi: sukses, email duplikat, password pendek, email tidak valid, role panitia diabaikan
+- [x] Halaman client: Daftar (tautan dari/ke login, pesan sukses dan error)

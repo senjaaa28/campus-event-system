@@ -70,7 +70,8 @@ async function countTickets(eventId) {
 }
 
 async function request(baseUrl, method, path, token, body) {
-  const headers = { Authorization: `Bearer ${token}` };
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(baseUrl + path, {
     method,
@@ -100,6 +101,7 @@ async function cleanup() {
 
 module.exports = {
   pool,
+  emailPrefix,
   startServer,
   createUser,
   createUsers,

@@ -8,4 +8,12 @@ async function findByEmail(email) {
   return rows[0] || null;
 }
 
-module.exports = { findByEmail };
+async function create({ name, email, passwordHash, role }) {
+  const [result] = await pool.execute(
+    'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+    [name, email, passwordHash, role]
+  );
+  return result.insertId;
+}
+
+module.exports = { findByEmail, create };

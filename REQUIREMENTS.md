@@ -11,6 +11,7 @@ Pengguna: Mahasiswa, Panitia.
 - FR-04: Mahasiswa dapat mengklaim 1 tiket per event.
 - FR-05: Mahasiswa dapat melihat tiket miliknya beserta kode tiket (ditampilkan sebagai QR).
 - FR-06: Panitia dapat check-in tiket dengan memasukkan atau memindai kode tiket.
+- FR-07: Registrasi mahasiswa: pengguna baru dapat membuat akun dengan nama, email, dan password.
 
 ## Business Rules
 - BR-01: Kuota tidak pernah boleh kurang dari 0.
@@ -19,6 +20,7 @@ Pengguna: Mahasiswa, Panitia.
 - BR-04: Satu tiket hanya bisa check-in sekali.
 - BR-05: Hanya `panitia` yang boleh membuat event dan check-in.
 - BR-06: Pengurangan kuota dan pembuatan tiket harus atomik (all-or-nothing).
+- BR-07: Registrasi hanya membuat akun mahasiswa, role panitia tidak bisa dibuat lewat registrasi.
 
 ## Non-Functional Requirements
 - NFR-01: Konkurensi: 100 request klaim bersamaan untuk sisa kuota 5 menghasilkan tepat 5 sukses.
@@ -31,6 +33,10 @@ Pengguna: Mahasiswa, Panitia.
 |---|---|---|
 | POST /api/auth/login | kredensial benar | 200 + token |
 | POST /api/auth/login | kredensial salah | 401 |
+| POST /api/auth/register | data valid | 201, role mahasiswa, tanpa password_hash |
+| POST /api/auth/register | body berisi role panitia | 201, role tetap mahasiswa |
+| POST /api/auth/register | email sudah terdaftar | 409 |
+| POST /api/auth/register | nama kosong, email tidak valid, atau password < 8 karakter | 400 |
 | POST /api/events | bukan panitia | 403 |
 | POST /api/events | data tidak valid (kuota < 1, judul kosong) | 400 |
 | POST /api/events/:id/claim | berhasil | 201, kuota -1 |

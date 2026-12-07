@@ -1473,6 +1473,47 @@ label {
   margin-top: 0.5rem;
 }
 
+.login-form > .msg.success {
+  margin: 0 0 1.2rem;
+}
+
+.login-form > .msg.error {
+  margin: 0 0 0.9rem;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.field-hint.warn {
+  color: var(--warn-text);
+}
+
+.auth-switch {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.93rem;
+  color: var(--text-muted);
+}
+
+.text-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--brand-violet);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-link:hover {
+  color: var(--brand-indigo);
+}
+
 /* Bentuk melayang dekoratif (panel login). */
 .shapes {
   position: absolute;

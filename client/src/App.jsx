@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { clearSession, getSession, saveSession, setUnauthorizedHandler } from './api'
 import { LOGO_SRC } from './brand'
 import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
 import EventsPage from './pages/EventsPage'
 import MyTicketsPage from './pages/MyTicketsPage'
 import PanitiaPage from './pages/PanitiaPage'
@@ -21,11 +22,17 @@ const MENUS = {
 export default function App() {
   const [session, setSession] = useState(getSession)
   const [page, setPage] = useState('events')
+  // Halaman sebelum login: 'login' atau 'register', plus pesan & email setelah registrasi.
+  const [authView, setAuthView] = useState('login')
+  const [authNotice, setAuthNotice] = useState('')
+  const [authEmail, setAuthEmail] = useState('')
 
   function logout() {
     clearSession()
     setSession(null)
     setPage('events')
+    setAuthView('login')
+    setAuthNotice('')
   }
 
   useEffect(() => {
@@ -33,12 +40,37 @@ export default function App() {
   }, [])
 
   if (!session) {
+    if (authView === 'register') {
+      return (
+        <RegisterPage
+          onRegistered={(user) => {
+            setAuthNotice(`Akun ${user.email} berhasil dibuat. Silakan masuk.`)
+            setAuthEmail(user.email)
+            setAuthView('login')
+            window.scrollTo(0, 0)
+          }}
+          onShowLogin={() => {
+            setAuthNotice('')
+            setAuthView('login')
+          }}
+        />
+      )
+    }
     return (
       <LoginPage
+        key={authEmail}
+        initialEmail={authEmail}
+        notice={authNotice}
+        onShowRegister={() => {
+          setAuthNotice('')
+          setAuthView('register')
+        }}
         onLogin={(result) => {
           saveSession(result)
           setSession(result)
           setPage('events')
+          setAuthNotice('')
+          setAuthEmail('')
         }}
       />
     )
