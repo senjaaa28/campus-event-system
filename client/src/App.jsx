@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clearSession, getSession, saveSession, setUnauthorizedHandler } from './api'
+import { LOGO_SRC } from './brand'
 import LoginPage from './pages/LoginPage'
 import EventsPage from './pages/EventsPage'
 import MyTicketsPage from './pages/MyTicketsPage'
@@ -56,7 +57,13 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <strong className="brand">
-            <span aria-hidden="true">🎟️</span> Campus Event
+            {/* Hanya lambang yang terlihat; tulisan logo dipotong oleh container. */}
+            <span className="brand-logo">
+              <span className="brand-logo-crop">
+                <img src={LOGO_SRC} alt="Logo UINSI Samarinda" width="221" height="320" />
+              </span>
+            </span>
+            Campus Event
           </strong>
           <nav>
             {menu.map((item) => (
@@ -90,10 +97,19 @@ export default function App() {
       <footer className="footer">
         <div className="footer-inner">
           <div className="footer-brand">
-            <strong>
-              <span aria-hidden="true">🎟️</span> Campus Event
-            </strong>
-            <p>Sistem pendaftaran event kampus dengan tiket berkuota dan check-in QR.</p>
+            <span className="footer-logo">
+              <img
+                src={LOGO_SRC}
+                alt="Logo UIN Sultan Aji Muhammad Idris Samarinda"
+                width="221"
+                height="320"
+              />
+            </span>
+            <div>
+              <strong>Campus Event</strong>
+              <span className="footer-campus">UIN Sultan Aji Muhammad Idris Samarinda</span>
+              <p>Sistem pendaftaran event kampus dengan tiket berkuota dan check-in QR.</p>
+            </div>
           </div>
           <nav className="footer-nav" aria-label="Menu bawah">
             {menu.map((item) => (

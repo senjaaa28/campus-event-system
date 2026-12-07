@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { LOGO_SRC } from '../brand'
 
 export default function LoginPage({ onLogin }) {
   const [email, setEmail] = useState('')
@@ -32,22 +33,26 @@ export default function LoginPage({ onLogin }) {
         </div>
 
         <div className="login-panel-inner">
+          <div className="login-illustration">
+            <span className="bubble l1" aria-hidden="true">🎤</span>
+            <span className="bubble l2" aria-hidden="true">🎉</span>
+            <span className="bubble l3" aria-hidden="true">🎸</span>
+            <span className="bubble l4" aria-hidden="true">🏆</span>
+            <span className="logo-card">
+              <img
+                src={LOGO_SRC}
+                alt="Logo UIN Sultan Aji Muhammad Idris Samarinda"
+                width="221"
+                height="320"
+              />
+            </span>
+          </div>
+
           <span className="login-brand">
-            <span aria-hidden="true">🎟️</span> Campus Event
+            <span aria-hidden="true">🎟️</span> Campus Event · UINSI Samarinda
           </span>
           <h1>Semua event kampus, satu tiket digital.</h1>
           <p>Klaim tiket seminar, konser, workshop, dan lomba tanpa antre di loket.</p>
-
-          <div className="login-illustration" aria-hidden="true">
-            <span className="bubble l1">🎤</span>
-            <span className="bubble l2">🎉</span>
-            <span className="bubble l3">🎸</span>
-            <span className="bubble l4">🏆</span>
-            <span className="ticket-art">
-              <span>🎫</span>
-              <small>ADMIT ONE</small>
-            </span>
-          </div>
 
           <ul className="perks">
             <li>
