@@ -49,13 +49,16 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <strong className="brand">Campus Event</strong>
+        <strong className="brand">
+          <span aria-hidden="true">🎟️</span> Campus Event
+        </strong>
         <nav>
           {menu.map((item) => (
             <button
               key={item.key}
               type="button"
               className={page === item.key ? 'nav active' : 'nav'}
+              aria-current={page === item.key ? 'page' : undefined}
               onClick={() => setPage(item.key)}
             >
               {item.label}
@@ -63,8 +66,9 @@ export default function App() {
           ))}
         </nav>
         <div className="who">
-          {user.name} ({user.role})
-          <button type="button" className="link" onClick={logout}>
+          <span className="who-name">{user.name}</span>
+          <span className="role-pill">{user.role}</span>
+          <button type="button" className="logout" onClick={logout}>
             Keluar
           </button>
         </div>

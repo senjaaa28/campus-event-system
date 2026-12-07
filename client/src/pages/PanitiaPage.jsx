@@ -28,8 +28,10 @@ function CreateEventForm() {
   }
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
-      <h3>Buat Event</h3>
+    <form className="card form accent-1" style={{ '--i': 0 }} onSubmit={handleSubmit}>
+      <h3>
+        <span aria-hidden="true">✨</span> Buat Event
+      </h3>
       <label>
         Judul
         <input value={form.title} onChange={update('title')} required maxLength={200} />
@@ -56,9 +58,13 @@ function CreateEventForm() {
         <input type="number" min="1" step="1" value={form.quota} onChange={update('quota')} required />
       </label>
 
-      {message && <p className={`msg ${message.type}`}>{message.text}</p>}
+      {message && (
+        <p key={message.text} className={`msg ${message.type}`} role="status">
+          {message.text}
+        </p>
+      )}
 
-      <button type="submit" className="primary" disabled={saving}>
+      <button type="submit" className="primary block" disabled={saving}>
         {saving ? 'Menyimpan...' : 'Buat Event'}
       </button>
     </form>
@@ -90,8 +96,10 @@ function CheckInForm() {
   }
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
-      <h3>Check-in Tiket</h3>
+    <form className="card form accent-2" style={{ '--i': 1 }} onSubmit={handleSubmit}>
+      <h3>
+        <span aria-hidden="true">📷</span> Check-in Tiket
+      </h3>
       <p className="muted">
         Ketik kode tiket, atau arahkan pemindai QR ke kolom ini (pemindai mengetik kodenya
         otomatis).
@@ -106,9 +114,13 @@ function CheckInForm() {
         />
       </label>
 
-      {message && <p className={`msg ${message.type}`}>{message.text}</p>}
+      {message && (
+        <p key={message.text} className={`msg ${message.type}`} role="status">
+          {message.text}
+        </p>
+      )}
 
-      <button type="submit" className="primary" disabled={saving}>
+      <button type="submit" className="primary block" disabled={saving}>
         {saving ? 'Memproses...' : 'Check-in'}
       </button>
     </form>
@@ -118,7 +130,10 @@ function CheckInForm() {
 export default function PanitiaPage() {
   return (
     <section>
-      <h2>Panitia</h2>
+      <div className="page-head">
+        <h2>Panitia</h2>
+        <p className="muted">Buat event baru dan check-in tiket peserta.</p>
+      </div>
       <div className="grid two">
         <CreateEventForm />
         <CheckInForm />
