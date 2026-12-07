@@ -10,6 +10,7 @@ router.use(authenticate);
 router.get('/', eventController.list);
 router.get('/:id', eventController.detail);
 router.post('/', requireRole('panitia'), eventController.create);
+router.put('/:id', requireRole('panitia'), eventController.update);
 router.post('/:id/claim', requireRole('mahasiswa'), ticketController.claim);
 
 module.exports = router;

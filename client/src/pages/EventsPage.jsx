@@ -3,6 +3,7 @@ import { api } from '../api'
 import { dateParts, formatDate } from '../format'
 import { accentClass, eventEmoji, LEVEL_LABELS, quotaLevel } from '../eventVisuals'
 import Confetti from '../components/Confetti'
+import EditEventModal from '../components/EditEventModal'
 
 const FILTERS = [
   { key: 'all', label: 'Semua' },
@@ -72,6 +73,8 @@ export default function EventsPage({ role, onNavigate }) {
   const [filter, setFilter] = useState('all')
   // Jumlah tiket milik mahasiswa untuk kartu statistik (null = belum/tidak tersedia).
   const [myTicketCount, setMyTicketCount] = useState(null)
+  // Event yang sedang diedit panitia (null = modal tertutup).
+  const [editingEvent, setEditingEvent] = useState(null)
 
   async function loadEvents() {
     try {
@@ -118,6 +121,15 @@ export default function EventsPage({ role, onNavigate }) {
     }
   }
 
+  function handleEventSaved(saved) {
+    setEditingEvent(null)
+    setMessages((m) => ({
+      ...m,
+      [saved.id]: { type: 'success', text: 'Perubahan event berhasil disimpan.' },
+    }))
+    loadEvents()
+  }
+
   const totalRemaining = events.reduce((sum, e) => sum + e.available_quota, 0)
   const soldOutCount = events.filter((e) => e.available_quota === 0).length
   const filterCounts = Object.fromEntries(
@@ -136,6 +148,13 @@ export default function EventsPage({ role, onNavigate }) {
   return (
     <div className="events-page">
       {confettiBurst > 0 && <Confetti key={confettiBurst} />}
+      {editingEvent && (
+        <EditEventModal
+          event={editingEvent}
+          onClose={() => setEditingEvent(null)}
+          onSaved={handleEventSaved}
+        />
+      )}
 
       <section className="hero">
         <div className="hero-text">
@@ -268,6 +287,16 @@ export default function EventsPage({ role, onNavigate }) {
                       onClick={() => claim(event.id)}
                     >
                       {claimingId === event.id ? 'Memproses...' : 'Klaim Tiket'}
+                    </button>
+                  )}
+                  {role === 'panitia' && (
+                    <button
+                      type="button"
+                      className="ghost block"
+                      aria-label={`Edit event ${event.title}`}
+                      onClick={() => setEditingEvent(event)}
+                    >
+                      <span aria-hidden="true">✏️</span> Edit
                     </button>
                   )}
                   {message && (

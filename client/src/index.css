@@ -458,8 +458,92 @@ label {
   transform: scale(0.96);
 }
 
-.primary.block {
+.primary.block,
+.ghost.block {
   width: 100%;
+}
+
+/* =========================================================
+   Modal (edit event)
+   ========================================================= */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+  overflow-y: auto;
+  background: rgba(46, 16, 101, 0.38);
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.2s ease;
+}
+
+.modal.card {
+  width: 100%;
+  max-width: 560px;
+  padding: 1.6rem 1.6rem 1.4rem;
+  box-shadow: 0 30px 60px -20px rgba(46, 16, 101, 0.55);
+  animation: pop 0.3s ease;
+}
+
+.modal.form:hover {
+  transform: none;
+  box-shadow: 0 30px 60px -20px rgba(46, 16, 101, 0.55);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.modal-head h3 {
+  margin: 0;
+}
+
+.modal-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-violet);
+  font-weight: 700;
+  transition: transform 0.15s, background 0.2s;
+}
+
+.modal-close:hover {
+  background: #e6dcff;
+  transform: scale(1.08);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+.event-body .ghost.block {
+  padding: 0.6rem 1.2rem;
 }
 
 /* =========================================================
@@ -1705,6 +1789,14 @@ label {
     align-items: flex-start;
   }
 
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-actions > * {
+    flex: 1;
+  }
+
   .login-illustration .bubble {
     display: none;
   }
@@ -1758,7 +1850,8 @@ label {
   .chip:hover,
   .primary:hover:not(:disabled),
   .ghost:hover,
-  .logout:hover {
+  .logout:hover,
+  .modal-close:hover {
     transform: none;
   }
 }

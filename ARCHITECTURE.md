@@ -37,6 +37,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | GET | /api/events | login | daftar event |
 | GET | /api/events/:id | login | detail event |
 | POST | /api/events | panitia | buat event |
+| PUT | /api/events/:id | panitia | edit event `{ "title", "description", "venue", "event_date", "total_quota" }` |
 | POST | /api/events/:id/claim | mahasiswa | klaim tiket |
 | GET | /api/tickets/me | mahasiswa | tiket saya |
 | POST | /api/checkin | panitia | check-in `{ "ticket_code": "..." }` |
@@ -50,6 +51,19 @@ Dalam satu transaksi (`BEGIN ... COMMIT`):
 3. `INSERT INTO tickets (...)`. Jika error duplikat (UNIQUE event_id+user_id): ROLLBACK, kirim 409.
 4. COMMIT, kirim 201 + data tiket.
 Jangan baca kuota dulu lalu update (SELECT lalu UPDATE) karena rawan race condition.
+
+## Alur edit event (kuota)
+Satu UPDATE bersyarat, tanpa SELECT lebih dulu (aman jika ada klaim bersamaan):
+```
+UPDATE events
+SET title = ?, description = ?, venue = ?, event_date = ?,
+    available_quota = available_quota + ? - total_quota,   -- memakai total_quota lama
+    total_quota = ?
+WHERE id = ? AND ? >= total_quota - available_quota       -- kuota baru >= tiket terklaim
+```
+`available_quota` di-SET sebelum `total_quota` karena MySQL mengevaluasi SET dari kiri ke kanan.
+Hasilnya `available_quota` baru = kuota baru - tiket terklaim.
+`affectedRows = 0` -> cek event ada (404) atau kuota baru lebih kecil dari tiket terklaim (409).
 
 ## Alur check-in
 `UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW() WHERE ticket_code = ? AND status='ACTIVE'`

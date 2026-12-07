@@ -40,3 +40,8 @@
 - [x] Backend: POST /api/auth/register (validasi, bcrypt, role selalu mahasiswa, 409 email duplikat)
 - [x] Tes registrasi: sukses, email duplikat, password pendek, email tidak valid, role panitia diabaikan
 - [x] Halaman client: Daftar (tautan dari/ke login, pesan sukses dan error)
+
+## 10. Edit Event
+- [x] Backend: PUT /api/events/:id (panitia, validasi, UPDATE kuota bersyarat atomik, 409 jika di bawah tiket terklaim)
+- [x] Tes edit: sukses, kuota naik, kuota turun aman, di bawah terklaim, mahasiswa, tidak ada, judul kosong, konkurensi
+- [x] Client: tombol Edit di kartu event untuk panitia, form terisi, pesan error jelas

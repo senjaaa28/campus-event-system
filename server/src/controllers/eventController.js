@@ -15,4 +15,9 @@ async function create(req, res) {
   res.status(201).json(event);
 }
 
-module.exports = { list, detail, create };
+async function update(req, res) {
+  const event = await eventService.updateEvent(req.params.id, req.body);
+  res.status(200).json(event);
+}
+
+module.exports = { list, detail, create, update };

@@ -26,6 +26,25 @@ async function create({ title, description, venue, eventDate, totalQuota, create
   return result.insertId;
 }
 
+// Edit event dalam satu UPDATE bersyarat (BR-08), aman terhadap klaim yang berjalan bersamaan:
+// - WHERE memastikan kuota baru >= tiket terklaim (total_quota - available_quota).
+// - available_quota di-SET lebih dulu, saat total_quota masih bernilai lama (MySQL
+//   mengevaluasi SET dari kiri ke kanan), sehingga hasilnya = kuota baru - tiket terklaim.
+// - CAST ke SIGNED agar pengurangan kolom UNSIGNED tidak error saat hasil antaranya negatif.
+// Mengembalikan true jika baris cocok dan diperbarui.
+async function update(id, { title, description, venue, eventDate, totalQuota }) {
+  const [result] = await pool.execute(
+    `UPDATE events
+     SET title = ?, description = ?, venue = ?, event_date = ?,
+         available_quota = CAST(available_quota AS SIGNED) + ? - CAST(total_quota AS SIGNED),
+         total_quota = ?
+     WHERE id = ?
+       AND ? >= CAST(total_quota AS SIGNED) - CAST(available_quota AS SIGNED)`,
+    [title, description, venue, eventDate, totalQuota, totalQuota, id, totalQuota]
+  );
+  return result.affectedRows === 1;
+}
+
 // Fungsi di bawah dipakai di dalam transaksi, jadi menerima koneksi (conn) dari service.
 
 // UPDATE bersyarat: kuota hanya berkurang jika masih >= 1. Tidak ada SELECT lebih dulu,
@@ -44,4 +63,4 @@ async function existsById(conn, id) {
   return rows.length > 0;
 }
 
-module.exports = { findAll, findById, create, decrementAvailableQuota, existsById };
+module.exports = { findAll, findById, create, update, decrementAvailableQuota, existsById };
