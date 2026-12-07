@@ -1,6 +1,6 @@
 // Helper tampilan untuk kartu event (tidak memengaruhi logika bisnis).
 
-export const ACCENT_COUNT = 5
+const ACCENT_COUNT = 5
 
 export function accentClass(event) {
   return `accent-${(event.id - 1) % ACCENT_COUNT}`

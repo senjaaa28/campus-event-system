@@ -17,14 +17,6 @@ async function findById(conn, id) {
   return rows[0] || null;
 }
 
-async function findByCode(ticketCode) {
-  const [rows] = await pool.execute(
-    `SELECT ${TICKET_COLUMNS} FROM tickets WHERE ticket_code = ?`,
-    [ticketCode]
-  );
-  return rows[0] || null;
-}
-
 async function findByUser(userId) {
   const [rows] = await pool.execute(
     `SELECT t.id, t.event_id, t.ticket_code, t.status, t.created_at, t.checked_in_at,
@@ -123,7 +115,6 @@ async function deleteActiveOwned(conn, id, userId) {
 module.exports = {
   create,
   findById,
-  findByCode,
   findByUser,
   markCheckedIn,
   findCheckInDetails,

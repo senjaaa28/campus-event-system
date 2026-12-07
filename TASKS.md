@@ -33,8 +33,8 @@
 - [x] Halaman Panitia: buat event + check-in
 
 ## 8. Final
-- [ ] README (cara install dan jalankan)
-- [ ] Siapkan demo: jalankan tes konkurensi di depan dosen
+- [x] README (cara install dan jalankan)
+- [x] Siapkan demo: jalankan tes konkurensi di depan dosen
 
 ## 9. Registrasi
 - [x] Backend: POST /api/auth/register (validasi, bcrypt, role selalu mahasiswa, 409 email duplikat)

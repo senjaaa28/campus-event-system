@@ -1,7 +1,7 @@
 // Helper check-in yang dipakai bersama oleh kartu Scan QR, form manual, dan riwayat.
 
 // Alasan penolakan check-in dari respons backend.
-export function checkInRejectReason(err) {
+function checkInRejectReason(err) {
   if (err.status === 409 && err.message === 'Tiket ini untuk event lain') {
     return 'Tiket ini untuk event lain.'
   }
