@@ -45,3 +45,8 @@
 - [x] Backend: PUT /api/events/:id (panitia, validasi, UPDATE kuota bersyarat atomik, 409 jika di bawah tiket terklaim)
 - [x] Tes edit: sukses, kuota naik, kuota turun aman, di bawah terklaim, mahasiswa, tidak ada, judul kosong, konkurensi
 - [x] Client: tombol Edit di kartu event untuk panitia, form terisi, pesan error jelas
+
+## 11. Batal Tiket
+- [x] Backend: DELETE /api/tickets/:id (mahasiswa, transaksi: DELETE bersyarat ACTIVE lalu kuota +1)
+- [x] Tes batal: sukses + kuota +1, tiket orang lain 404, sudah check-in 409, batal paralel, klaim ulang
+- [x] Client: tombol Batalkan Tiket + dialog konfirmasi, kartu hilang beranimasi, toast

@@ -77,4 +77,51 @@ async function checkIn(ticketCode) {
   return ticketRepository.findByCode(code);
 }
 
-module.exports = { claimTicket, getMyTickets, checkIn };
+// Id tiket dari URL; selain bilangan bulat positif dianggap tidak ada.
+function parseTicketId(rawId) {
+  return /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+}
+
+// Batal tiket (lihat "Alur batal tiket" di ARCHITECTURE.md dan BR-09).
+// Penghapusan tiket dan pengembalian kuota ada dalam satu transaksi.
+async function cancelTicket(rawTicketId, userId) {
+  const ticketId = parseTicketId(rawTicketId);
+  if (!ticketId) {
+    throw new HttpError(404, 'Tiket tidak ditemukan');
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    // event_id hanya dibaca untuk tahu kuota event mana yang dikembalikan (nilainya tetap).
+    const owned = await ticketRepository.findOwned(conn, ticketId, userId);
+    if (!owned) {
+      throw new HttpError(404, 'Tiket tidak ditemukan');
+    }
+
+    // 1. DELETE bersyarat: yang menentukan boleh batal adalah baris ini, bukan SELECT di atas.
+    const deleted = await ticketRepository.deleteActiveOwned(conn, ticketId, userId);
+
+    // 2. Tidak ada yang terhapus: cek keadaan terkini dengan locking read (bukan snapshot),
+    //    karena pembatalan lain bisa saja baru selesai.
+    if (!deleted) {
+      const current = await ticketRepository.findOwned(conn, ticketId, userId, { lock: true });
+      throw current
+        ? new HttpError(409, 'Tiket sudah dipakai untuk check-in dan tidak bisa dibatalkan')
+        : new HttpError(404, 'Tiket tidak ditemukan');
+    }
+
+    // 3. Kembalikan 1 kuota, lalu 4. COMMIT.
+    await eventRepository.incrementAvailableQuota(conn, owned.event_id);
+    await conn.commit();
+    return { id: ticketId, event_id: owned.event_id };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+module.exports = { claimTicket, getMyTickets, checkIn, cancelTicket };

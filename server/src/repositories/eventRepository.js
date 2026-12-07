@@ -58,9 +58,27 @@ async function decrementAvailableQuota(conn, id) {
   return result.affectedRows === 1;
 }
 
+// Mengembalikan 1 kuota (batal tiket). Syarat < total_quota menjaga kuota tidak melebihi total.
+async function incrementAvailableQuota(conn, id) {
+  const [result] = await conn.execute(
+    `UPDATE events SET available_quota = available_quota + 1
+     WHERE id = ? AND available_quota < total_quota`,
+    [id]
+  );
+  return result.affectedRows === 1;
+}
+
 async function existsById(conn, id) {
   const [rows] = await conn.execute('SELECT 1 FROM events WHERE id = ?', [id]);
   return rows.length > 0;
 }
 
-module.exports = { findAll, findById, create, update, decrementAvailableQuota, existsById };
+module.exports = {
+  findAll,
+  findById,
+  create,
+  update,
+  decrementAvailableQuota,
+  incrementAvailableQuota,
+  existsById,
+};

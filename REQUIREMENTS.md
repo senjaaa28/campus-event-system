@@ -13,6 +13,7 @@ Pengguna: Mahasiswa, Panitia.
 - FR-06: Panitia dapat check-in tiket dengan memasukkan atau memindai kode tiket.
 - FR-07: Registrasi mahasiswa: pengguna baru dapat membuat akun dengan nama, email, dan password.
 - FR-08: Panitia dapat mengedit event (judul, deskripsi, lokasi, tanggal, kuota total).
+- FR-09: Mahasiswa dapat membatalkan tiket miliknya.
 
 ## Business Rules
 - BR-01: Kuota tidak pernah boleh kurang dari 0.
@@ -25,6 +26,9 @@ Pengguna: Mahasiswa, Panitia.
 - BR-08: Saat edit, kuota total baru tidak boleh lebih kecil dari jumlah tiket yang sudah terklaim
   (total_quota - available_quota). Sisa kuota disesuaikan dengan selisihnya, sehingga
   available_quota baru = kuota total baru - tiket terklaim. Perubahan ini atomik.
+- BR-09: Hanya tiket berstatus ACTIVE milik sendiri yang bisa dibatalkan. Penghapusan tiket dan
+  pengembalian kuota (+1) terjadi atomik dalam satu transaksi, dan kuota hanya bertambah sekali
+  walaupun pembatalan dikirim berulang/bersamaan.
 
 ## Non-Functional Requirements
 - NFR-01: Konkurensi: 100 request klaim bersamaan untuk sisa kuota 5 menghasilkan tepat 5 sukses.
@@ -53,10 +57,15 @@ Pengguna: Mahasiswa, Panitia.
 | POST /api/events/:id/claim | event tidak ada | 404 |
 | POST /api/events/:id/claim | kuota habis | 409 |
 | POST /api/events/:id/claim | sudah punya tiket event ini | 409 |
+| DELETE /api/tickets/:id | tiket ACTIVE milik sendiri | 200, tiket terhapus, kuota +1 |
+| DELETE /api/tickets/:id | tiket tidak ada atau milik orang lain | 404 |
+| DELETE /api/tickets/:id | tiket sudah CHECKED_IN | 409 |
+| DELETE /api/tickets/:id | bukan mahasiswa | 403 |
+| DELETE /api/tickets/:id | dua pembatalan bersamaan | 1x 200, kuota hanya +1 |
 | POST /api/checkin | kode valid, belum dipakai | 200, status CHECKED_IN |
 | POST /api/checkin | kode sudah dipakai | 409 |
 | POST /api/checkin | kode tidak ada | 404 |
 | Tes konkurensi | 100 klaim, kuota 5 | 5x 201, 95x 409, kuota akhir 0 |
 
 ## Di luar ruang lingkup
-Pembayaran, email, pembatalan tiket, refresh token, pagination.
+Pembayaran, email, refresh token, pagination.

@@ -40,6 +40,7 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | PUT | /api/events/:id | panitia | edit event `{ "title", "description", "venue", "event_date", "total_quota" }` |
 | POST | /api/events/:id/claim | mahasiswa | klaim tiket |
 | GET | /api/tickets/me | mahasiswa | tiket saya |
+| DELETE | /api/tickets/:id | mahasiswa | batalkan tiket milik sendiri (hanya ACTIVE) |
 | POST | /api/checkin | panitia | check-in `{ "ticket_code": "..." }` |
 
 Error format: `{ "error": "pesan singkat" }`
@@ -64,6 +65,19 @@ WHERE id = ? AND ? >= total_quota - available_quota       -- kuota baru >= tiket
 `available_quota` di-SET sebelum `total_quota` karena MySQL mengevaluasi SET dari kiri ke kanan.
 Hasilnya `available_quota` baru = kuota baru - tiket terklaim.
 `affectedRows = 0` -> cek event ada (404) atau kuota baru lebih kecil dari tiket terklaim (409).
+
+## Alur batal tiket
+Dalam satu transaksi (`BEGIN ... COMMIT`):
+1. `DELETE FROM tickets WHERE id = ? AND user_id = ? AND status = 'ACTIVE'`
+2. Jika `affectedRows = 0`: cek tiket ada dan milik user ini (404 jika tidak) atau sudah
+   CHECKED_IN (409), lalu ROLLBACK.
+3. `UPDATE events SET available_quota = available_quota + 1 WHERE id = ? AND available_quota < total_quota`
+4. COMMIT, kirim 200.
+
+`event_id` tiket dibaca lebih dulu hanya untuk mengetahui event mana yang kuotanya dikembalikan
+(nilainya tidak pernah berubah). Keputusan boleh batal atau tidak ditentukan oleh DELETE bersyarat
+di langkah 1: jika dua pembatalan datang bersamaan, DELETE kedua menunggu kunci baris lalu
+mendapat `affectedRows = 0`, sehingga kuota hanya bertambah sekali.
 
 ## Alur check-in
 `UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW() WHERE ticket_code = ? AND status='ACTIVE'`

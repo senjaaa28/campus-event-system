@@ -503,6 +503,98 @@ label {
   opacity: 1;
 }
 
+/* Tombol aksi berbahaya: penuh (di dialog) dan outline (di kartu). */
+.danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.3rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -6px rgba(185, 28, 28, 0.5);
+  transition: transform 0.15s ease, filter 0.2s;
+}
+
+.danger-btn:hover:not(:disabled) {
+  transform: scale(1.04);
+  filter: brightness(1.06);
+}
+
+.danger-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid #fca5a5;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--danger-text);
+  font-weight: 700;
+  font-size: 0.88rem;
+  transition: transform 0.15s ease, background 0.2s, border-color 0.2s;
+}
+
+.danger-outline:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  transform: scale(1.04);
+}
+
+.danger-outline:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ticket-bottom .danger-outline {
+  display: flex;
+  margin: 0.9rem auto 0;
+}
+
+/* Dialog konfirmasi */
+.modal.confirm {
+  max-width: 440px;
+  text-align: center;
+}
+
+.confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 0.75rem;
+  border-radius: 22px;
+  background: var(--danger-bg);
+  font-size: 1.9rem;
+}
+
+.confirm-body p {
+  margin: 0 0 0.6rem;
+}
+
+.modal.confirm .modal-actions {
+  justify-content: center;
+}
+
+/* Tiket yang dibatalkan: mengecil dan memudar sebelum dihapus dari daftar. */
+@keyframes ticket-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.85) translateY(10px);
+  }
+}
+
+.ticket.leaving {
+  pointer-events: none;
+  animation: ticket-leave 0.4s ease forwards;
+}
+
 /* =========================================================
    Toast (pojok kanan bawah)
    ========================================================= */
@@ -1987,7 +2079,9 @@ label {
   .ghost:hover,
   .logout:hover,
   .modal-close:hover,
-  .owned-btn:hover {
+  .owned-btn:hover,
+  .danger-btn:hover:not(:disabled),
+  .danger-outline:hover:not(:disabled) {
     transform: none;
   }
 }

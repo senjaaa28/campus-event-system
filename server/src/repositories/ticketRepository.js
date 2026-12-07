@@ -49,4 +49,31 @@ async function markCheckedIn(ticketCode) {
   return result.affectedRows === 1;
 }
 
-module.exports = { create, findById, findByCode, findByUser, markCheckedIn };
+// Dua fungsi di bawah dipakai di dalam transaksi batal tiket, jadi menerima koneksi (conn).
+
+// Tiket milik user tertentu (event_id + status), atau null jika tidak ada/milik orang lain.
+// lock: true memakai locking read (FOR SHARE) agar membaca data terkini, bukan snapshot transaksi.
+async function findOwned(conn, id, userId, { lock = false } = {}) {
+  const sql = 'SELECT id, event_id, status FROM tickets WHERE id = ? AND user_id = ?';
+  const [rows] = await conn.execute(lock ? `${sql} FOR SHARE` : sql, [id, userId]);
+  return rows[0] || null;
+}
+
+// DELETE bersyarat: hanya tiket ACTIVE milik user ini. Mengembalikan true jika terhapus.
+async function deleteActiveOwned(conn, id, userId) {
+  const [result] = await conn.execute(
+    `DELETE FROM tickets WHERE id = ? AND user_id = ? AND status = 'ACTIVE'`,
+    [id, userId]
+  );
+  return result.affectedRows === 1;
+}
+
+module.exports = {
+  create,
+  findById,
+  findByCode,
+  findByUser,
+  markCheckedIn,
+  findOwned,
+  deleteActiveOwned,
+};
