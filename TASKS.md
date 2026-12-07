@@ -27,10 +27,10 @@
 - [x] Tes konkurensi: 100 klaim paralel, kuota 5 -> tepat 5 sukses, kuota akhir 0
 
 ## 7. Client
-- [ ] Halaman login
-- [ ] Daftar event + tombol Klaim (tampilkan pesan "kuota habis")
-- [ ] Halaman Tiket Saya (QR dari ticket_code)
-- [ ] Halaman Panitia: buat event + check-in
+- [x] Halaman login
+- [x] Daftar event + tombol Klaim (tampilkan pesan "kuota habis")
+- [x] Halaman Tiket Saya (QR dari ticket_code)
+- [x] Halaman Panitia: buat event + check-in
 
 ## 8. Final
 - [ ] README (cara install dan jalankan)
