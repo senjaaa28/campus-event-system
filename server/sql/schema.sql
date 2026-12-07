@@ -48,7 +48,7 @@ CREATE TABLE tickets (
   CONSTRAINT uq_tickets_event_user UNIQUE (event_id, user_id)
 ) ENGINE = InnoDB;
 
--- Seed: 1 panitia, 3 mahasiswa, 1 event kuota 5.
+-- Seed: 1 panitia, 3 mahasiswa, 1 event kuota 5 (id 1), ditambah 6 event contoh.
 INSERT INTO users (name, email, password_hash, role) VALUES
   ('Panitia Kampus', 'panitia@kampus.ac.id',
    '$2b$10$iFkXau6Ht0Za7ulcvRGu2OUboGJ9eclCYAbm0ZgpzMJeLPjQreO2C', 'panitia'),
@@ -62,3 +62,25 @@ INSERT INTO users (name, email, password_hash, role) VALUES
 INSERT INTO events (title, description, venue, event_date, total_quota, available_quota, created_by)
 VALUES ('Seminar Teknologi 2026', 'Seminar tentang tren teknologi terbaru.',
         'Aula Utama', '2026-12-20 09:00:00', 5, 5, 1);
+
+-- Event contoh untuk tampilan. "Lomba Coding" sengaja berkuota 2 (hampir habis).
+INSERT INTO events (title, description, venue, event_date, total_quota, available_quota, created_by)
+VALUES
+  ('Konser Kampus: Harmoni Malam',
+   'Malam musik bersama band-band mahasiswa dan bintang tamu spesial.',
+   'Lapangan Utama', '2026-12-19 19:00:00', 150, 150, 1),
+  ('Workshop UI/UX untuk Pemula',
+   'Belajar riset pengguna, wireframe, dan prototipe langsung praktik.',
+   'Lab Komputer 3', '2026-12-22 13:00:00', 30, 30, 1),
+  ('Lomba Coding Antar Prodi',
+   'Adu cepat memecahkan soal algoritma. Hadiah total jutaan rupiah.',
+   'Gedung Informatika Lt. 2', '2027-01-09 08:00:00', 2, 2, 1),
+  ('Bazar Kuliner & UMKM Mahasiswa',
+   'Puluhan stan makanan, minuman, dan produk kreatif buatan mahasiswa.',
+   'Plaza Kampus', '2027-01-16 10:00:00', 80, 80, 1),
+  ('Talkshow Karier: Dari Kampus ke Startup',
+   'Cerita alumni yang membangun dan bekerja di startup teknologi.',
+   'Auditorium', '2027-01-23 14:00:00', 60, 60, 1),
+  ('Seminar Nasional AI & Masa Depan Kerja',
+   'Pakar industri dan akademisi membahas dampak AI pada dunia kerja.',
+   'Aula Utama', '2027-01-30 09:00:00', 100, 100, 1);

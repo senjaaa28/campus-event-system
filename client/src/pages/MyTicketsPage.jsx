@@ -3,7 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../api'
 import { formatDate } from '../format'
 
-export default function MyTicketsPage() {
+export default function MyTicketsPage({ onNavigate }) {
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -15,20 +15,42 @@ export default function MyTicketsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return <p className="loading">Memuat tiket...</p>
+  const activeCount = tickets.filter((t) => t.status === 'ACTIVE').length
 
   return (
-    <section>
-      <div className="page-head">
-        <h2>Tiket Saya</h2>
-        <p className="muted">Tunjukkan QR tiket ke panitia saat masuk acara.</p>
-      </div>
+    <div>
+      <section className="page-banner tone-sky">
+        <div>
+          <h1>Tiket Saya</h1>
+          <p>Tunjukkan QR tiket ke panitia saat masuk acara.</p>
+        </div>
+        {!loading && tickets.length > 0 && (
+          <div className="banner-pills">
+            <span className="banner-pill">🎫 {tickets.length} tiket</span>
+            <span className="banner-pill">● {activeCount} aktif</span>
+          </div>
+        )}
+      </section>
+
+      {loading && <p className="loading">Memuat tiket...</p>}
       {error && <p className="msg error">{error}</p>}
-      {!error && tickets.length === 0 && (
-        <p className="empty">Anda belum punya tiket. Klaim dari menu Daftar Event. 🎟️</p>
+
+      {!loading && !error && tickets.length === 0 && (
+        <div className="empty-state">
+          <span className="empty-icon" aria-hidden="true">
+            🎫
+          </span>
+          <h2>Belum ada tiket</h2>
+          <p className="muted">
+            Kamu belum mengklaim tiket apa pun. Yuk cari event seru dan amankan kursimu!
+          </p>
+          <button type="button" className="primary" onClick={() => onNavigate('events')}>
+            🔍 Cari event
+          </button>
+        </div>
       )}
 
-      <div className="grid tickets">
+      <div className="ticket-grid">
         {tickets.map((ticket, index) => {
           const checkedIn = ticket.status === 'CHECKED_IN'
           return (
@@ -64,6 +86,6 @@ export default function MyTicketsPage() {
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }

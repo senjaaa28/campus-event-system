@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 
 const EMPTY_EVENT = { title: '', description: '', venue: '', event_date: '', quota: '' }
 
-function CreateEventForm() {
+function CreateEventForm({ onCreated }) {
   const [form, setForm] = useState(EMPTY_EVENT)
   const [message, setMessage] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -20,6 +20,7 @@ function CreateEventForm() {
       const event = await api('POST', '/events', { ...form, quota: Number(form.quota) })
       setMessage({ type: 'success', text: `Event "${event.title}" berhasil dibuat.` })
       setForm(EMPTY_EVENT)
+      onCreated()
     } catch (err) {
       setMessage({ type: 'error', text: err.message })
     } finally {
@@ -127,17 +128,92 @@ function CheckInForm() {
   )
 }
 
+const TIPS = [
+  { icon: '✍️', text: 'Gunakan judul yang singkat dan jelas, misalnya "Workshop UI/UX".' },
+  { icon: '🎯', text: 'Kuota tidak bisa diubah setelah event dibuat, jadi tentukan dengan cermat.' },
+  { icon: '📷', text: 'Pemindai QR USB bisa langsung dipakai di kolom kode tiket.' },
+  { icon: '🔁', text: 'Setiap tiket hanya bisa check-in satu kali.' },
+  { icon: '⏰', text: 'Buka meja check-in 30 menit sebelum acara agar tidak antre.' },
+]
+
 export default function PanitiaPage() {
+  const [events, setEvents] = useState(null)
+
+  // Statistik hanya pelengkap tampilan; jika gagal, kartu menampilkan "-".
+  function loadEvents() {
+    return api('GET', '/events')
+      .then(setEvents)
+      .catch(() => setEvents(null))
+  }
+
+  useEffect(() => {
+    api('GET', '/events')
+      .then(setEvents)
+      .catch(() => setEvents(null))
+  }, [])
+
+  const stat = (fn) => (events ? fn(events) : '-')
+  const stats = [
+    { icon: '📅', label: 'Total event', value: stat((e) => e.length), tone: 'violet' },
+    {
+      icon: '🎫',
+      label: 'Tiket terklaim',
+      value: stat((e) => e.reduce((s, x) => s + x.total_quota - x.available_quota, 0)),
+      tone: 'pink',
+    },
+    {
+      icon: '🪑',
+      label: 'Sisa kuota',
+      value: stat((e) => e.reduce((s, x) => s + x.available_quota, 0)),
+      tone: 'sky',
+    },
+  ]
+
   return (
-    <section>
-      <div className="page-head">
-        <h2>Panitia</h2>
-        <p className="muted">Buat event baru dan check-in tiket peserta.</p>
+    <div>
+      <section className="page-banner tone-violet">
+        <div>
+          <h1>Dashboard Panitia</h1>
+          <p>Buat event baru dan check-in tiket peserta dari satu tempat.</p>
+        </div>
+      </section>
+
+      <section className="stats" aria-label="Statistik">
+        {stats.map((s, i) => (
+          <div key={s.label} className={`stat tone-${s.tone}`} style={{ '--i': i }}>
+            <span className="stat-icon" aria-hidden="true">
+              {s.icon}
+            </span>
+            <div>
+              <div className="stat-value">{s.value}</div>
+              <div className="stat-label">{s.label}</div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div className="panitia-layout">
+        <div className="panitia-forms">
+          <CreateEventForm onCreated={loadEvents} />
+          <CheckInForm />
+        </div>
+
+        <aside className="tips" style={{ '--i': 2 }}>
+          <h3>
+            <span aria-hidden="true">💡</span> Tips panitia
+          </h3>
+          <ul>
+            {TIPS.map((tip) => (
+              <li key={tip.text}>
+                <span className="tip-icon" aria-hidden="true">
+                  {tip.icon}
+                </span>
+                {tip.text}
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
-      <div className="grid two">
-        <CreateEventForm />
-        <CheckInForm />
-      </div>
-    </section>
+    </div>
   )
 }
