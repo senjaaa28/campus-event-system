@@ -13,8 +13,8 @@
 - [x] Middleware auth dan requireRole
 
 ## 4. Event
-- [ ] GET /api/events, GET /api/events/:id
-- [ ] POST /api/events (panitia, validasi)
+- [x] GET /api/events, GET /api/events/:id
+- [x] POST /api/events (panitia, validasi)
 
 ## 5. Tiket (inti)
 - [ ] POST /api/events/:id/claim (transaksi atomik)

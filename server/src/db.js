@@ -10,6 +10,8 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 20,
   queueLimit: 0,
+  // DATETIME dikirim apa adanya ("2026-12-20 09:00:00"), tanpa konversi zona waktu.
+  dateStrings: true,
 });
 
 module.exports = pool;
