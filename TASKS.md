@@ -9,8 +9,8 @@
 - [x] Seed: 1 panitia, 3 mahasiswa, 1 event kuota 5
 
 ## 3. Auth
-- [ ] POST /api/auth/login (bcrypt + JWT)
-- [ ] Middleware auth dan requireRole
+- [x] POST /api/auth/login (bcrypt + JWT)
+- [x] Middleware auth dan requireRole
 
 ## 4. Event
 - [ ] GET /api/events, GET /api/events/:id

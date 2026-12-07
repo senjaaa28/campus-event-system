@@ -2,8 +2,11 @@
   "name": "campus-event-server",
   "version": "1.0.0",
   "description": "Campus Event System REST API",
-  "main": "src/db.js",
-  "scripts": {},
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
   "author": "",
   "license": "ISC",
   "type": "commonjs",
