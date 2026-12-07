@@ -8,6 +8,18 @@ export function formatDate(value) {
   return toDate(value).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
 }
 
+// "2026-12-20 09:00:00" -> "20 Des 2026, 09.00"
+export function formatDateTime(value) {
+  if (!value) return '-'
+  return toDate(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+// "2026-12-20 09:00:00" -> "09.00"
+export function formatTime(value) {
+  if (!value) return '-'
+  return toDate(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+}
+
 // "2026-12-20 09:00:00" -> { day: "20", month: "Des" }
 export function dateParts(value) {
   const date = toDate(value)

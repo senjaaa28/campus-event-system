@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from '../api'
-import { checkInRejectReason } from '../checkin'
+import { errorResult, successResult } from '../checkin'
+import CheckInResultCard from '../components/CheckInResultCard'
+import CheckinHistory from '../components/CheckinHistory'
 import EventSelect from '../components/EventSelect'
 
 // html5-qrcode cukup besar, jadi kartu scan hanya diunduh saat halaman Panitia dibuka.
@@ -77,28 +79,23 @@ function CreateEventForm({ onCreated }) {
   )
 }
 
-function CheckInForm({ events }) {
-  const [eventId, setEventId] = useState('')
+// eventId dipegang halaman Panitia agar sama dengan kartu Scan QR dan panel riwayat.
+function CheckInForm({ events, eventId, onEventChange, onCheckedIn }) {
   const [code, setCode] = useState('')
-  const [message, setMessage] = useState(null)
+  const [result, setResult] = useState(null)
   const [saving, setSaving] = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
+    const typed = code.trim()
     setSaving(true)
-    setMessage(null)
     try {
-      const ticket = await api('POST', '/checkin', {
-        ticket_code: code.trim(),
-        event_id: Number(eventId),
-      })
-      setMessage({
-        type: 'success',
-        text: `Check-in berhasil: ${ticket.student_name} (${ticket.event_title}).`,
-      })
+      const ticket = await api('POST', '/checkin', { ticket_code: typed, event_id: Number(eventId) })
+      setResult(successResult(ticket))
       setCode('')
+      onCheckedIn()
     } catch (err) {
-      setMessage({ type: 'error', text: checkInRejectReason(err) })
+      setResult(errorResult(err, typed))
     } finally {
       setSaving(false)
     }
@@ -113,7 +110,7 @@ function CheckInForm({ events }) {
         Cadangan jika kamera tidak bisa dipakai: ketik kode tiket, atau arahkan pemindai QR USB
         ke kolom ini.
       </p>
-      <EventSelect events={events} value={eventId} onChange={setEventId} />
+      <EventSelect events={events} value={eventId} onChange={onEventChange} />
       <label>
         Kode tiket
         <input
@@ -124,11 +121,7 @@ function CheckInForm({ events }) {
         />
       </label>
 
-      {message && (
-        <p key={message.text} className={`msg ${message.type}`} role="status">
-          {message.text}
-        </p>
-      )}
+      {result && <CheckInResultCard key={result.key} result={result} onClose={() => setResult(null)} />}
 
       <button type="submit" className="primary block" disabled={saving || !eventId}>
         {saving ? 'Memproses...' : 'Check-in'}
@@ -148,6 +141,10 @@ const TIPS = [
 
 export default function PanitiaPage() {
   const [events, setEvents] = useState(null)
+  // Event yang sedang dilayani: dipakai bersama oleh scan, input manual, dan riwayat.
+  const [checkinEventId, setCheckinEventId] = useState('')
+  const [historyKey, setHistoryKey] = useState(0)
+  const refreshHistory = () => setHistoryKey((k) => k + 1)
 
   // Statistik hanya pelengkap tampilan; jika gagal, kartu menampilkan "-".
   function loadEvents() {
@@ -184,7 +181,7 @@ export default function PanitiaPage() {
       <section className="page-banner tone-violet">
         <div>
           <h1>Dashboard Panitia</h1>
-          <p>Buat event baru dan check-in tiket peserta dari satu tempat.</p>
+          <p>Check-in peserta, pantau kehadiran, dan buat event baru dari satu tempat.</p>
         </div>
       </section>
 
@@ -205,9 +202,20 @@ export default function PanitiaPage() {
       <div className="panitia-layout">
         <div className="panitia-forms">
           <Suspense fallback={<div className="card loading">Menyiapkan pemindai QR...</div>}>
-            <ScanCheckIn events={events} />
+            <ScanCheckIn
+              events={events}
+              eventId={checkinEventId}
+              onEventChange={setCheckinEventId}
+              onCheckedIn={refreshHistory}
+            />
           </Suspense>
-          <CheckInForm events={events} />
+          <CheckInForm
+            events={events}
+            eventId={checkinEventId}
+            onEventChange={setCheckinEventId}
+            onCheckedIn={refreshHistory}
+          />
+          <CheckinHistory eventId={checkinEventId} refreshKey={historyKey} />
           <CreateEventForm onCreated={loadEvents} />
         </div>
 

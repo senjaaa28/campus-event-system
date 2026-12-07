@@ -62,3 +62,9 @@
 - [x] Backend: POST /api/checkin dengan event_id opsional, catat checked_in_by, 409 event lain, respons berisi nama mahasiswa + judul event
 - [x] Tes: checked_in_by tercatat, event lain 409 + tetap ACTIVE, check-in paralel 1x 200 1x 409, kode tidak ada 404, mahasiswa 403
 - [x] Client: kartu Scan QR (html5-qrcode) di samping check-in manual, anti kirim ganda, kartu hasil, error izin kamera, kamera berhenti saat keluar
+
+## 14. Data Pemilik Tiket dan Riwayat Check-in
+- [x] Dokumen: FR-12, FR-13, BR-13, acceptance criteria, respons check-in, GET /api/events/:id/checkins
+- [x] Backend: respons check-in (200 dan 409) memuat data pemilik tanpa password_hash, endpoint riwayat check-in (panitia, 404, terbaru di atas, jumlah hadir vs terklaim)
+- [x] Tes: data pemilik benar tanpa password_hash, 409 sudah dipakai memuat nama + waktu pertama, riwayat benar dan terurut, mahasiswa 403, event tidak ada 404
+- [x] Client: kartu identitas hasil check-in (avatar inisial, tetap tampil sampai berikutnya/ditutup), panel Riwayat Check-in dengan penghitung hadir, muat ulang otomatis

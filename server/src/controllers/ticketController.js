@@ -16,9 +16,14 @@ async function checkIn(req, res) {
   res.status(200).json(ticket);
 }
 
+async function checkinHistory(req, res) {
+  const history = await ticketService.getCheckinHistory(req.params.id);
+  res.status(200).json(history);
+}
+
 async function cancel(req, res) {
   const result = await ticketService.cancelTicket(req.params.id, req.user.userId);
   res.status(200).json(result);
 }
 
-module.exports = { claim, myTickets, checkIn, cancel };
+module.exports = { claim, myTickets, checkIn, checkinHistory, cancel };

@@ -43,8 +43,10 @@ Alur: route -> controller -> service -> repository -> MySQL.
 | GET | /api/tickets/me | mahasiswa | tiket saya |
 | DELETE | /api/tickets/:id | mahasiswa | batalkan tiket milik sendiri (hanya ACTIVE) |
 | POST | /api/checkin | panitia | check-in `{ "ticket_code": "...", "event_id": 1 }` (event_id wajib, baik scan QR maupun manual) |
+| GET | /api/events/:id/checkins | panitia | riwayat check-in event: jumlah hadir, jumlah terklaim, daftar check-in |
 
-Error format: `{ "error": "pesan singkat" }`
+Error format: `{ "error": "pesan singkat" }`. Khusus 409 check-in, error boleh membawa
+`"ticket": { ... }` berisi data pemilik (lihat Alur check-in).
 
 ## Alur klaim tiket (inti 30%)
 Dalam satu transaksi (`BEGIN ... COMMIT`):
@@ -94,9 +96,29 @@ UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW(), checked_in_by=?
 WHERE ticket_code = ? AND status='ACTIVE' AND event_id = ?
 ```
 `affectedRows = 0` -> cek kode: tidak ada (404), milik event lain (409 "Tiket ini untuk event lain"),
-atau sudah dipakai (409). Respons sukses berisi data tiket + `student_name` + `event_title`.
+atau sudah dipakai (409).
+
+Data pemilik diambil dengan JOIN tickets + users (pemilik) + events + users (panitia, LEFT JOIN).
+Kolom dipilih satu per satu, jadi password_hash tidak pernah ikut.
+- 200: `{ id, event_id, user_id, ticket_code, status, created_at, checked_in_at, checked_in_by,
+  student_name, student_email, event_title, checked_in_by_name }`
+- 409 sudah dipakai: `{ "error": "Tiket sudah dipakai untuk check-in", "ticket": { student_name,
+  student_email, ticket_code, event_title, checked_in_at, checked_in_by_name } }`
+- 409 event lain: `{ "error": "Tiket ini untuk event lain", "ticket": { student_name, event_title } }`
+  (event_title = event asli tiket itu)
+
+## Riwayat check-in
+`GET /api/events/:id/checkins` (panitia). Event tidak ada -> 404.
+```
+{ "event_id", "event_title", "claimed_count", "checked_in_count",
+  "checkins": [ { ticket_id, ticket_code, student_name, student_email,
+                  checked_in_at, checked_in_by_name } ] }   -- urut checked_in_at DESC, id DESC
+```
 
 Client: kartu Scan QR dan form check-in manual sama-sama punya dropdown pilih event, jadi kedua
 jalur selalu mengirim event_id. Scan QR (html5-qrcode): kamera membaca kode lalu dikirim otomatis
 dengan event_id tersebut. Kode yang sama diabaikan selama 3 detik dan tidak dikirim selama request
-masih berjalan. Kamera dihentikan saat halaman ditinggalkan.
+masih berjalan. Kamera dihentikan saat halaman ditinggalkan. Pilihan event dipakai bersama oleh
+kartu Scan QR, form manual, dan panel Riwayat Check-in. Kartu hasil berupa kartu identitas pemilik
+dan tetap tampil sampai check-in berikutnya atau ditutup. Riwayat dimuat ulang setelah setiap
+check-in berhasil.

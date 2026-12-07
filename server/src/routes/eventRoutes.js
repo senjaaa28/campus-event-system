@@ -13,5 +13,6 @@ router.post('/', requireRole('panitia'), eventController.create);
 router.put('/:id', requireRole('panitia'), eventController.update);
 router.delete('/:id', requireRole('panitia'), eventController.remove);
 router.post('/:id/claim', requireRole('mahasiswa'), ticketController.claim);
+router.get('/:id/checkins', requireRole('panitia'), ticketController.checkinHistory);
 
 module.exports = router;

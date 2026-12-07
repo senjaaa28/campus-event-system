@@ -17,6 +17,12 @@ Pengguna: Mahasiswa, Panitia.
 - FR-10: Panitia dapat menghapus event.
 - FR-11: Panitia dapat memindai QR tiket dengan kamera untuk check-in, setelah memilih event yang
   sedang dilayani. Hasil scan menampilkan nama mahasiswa dan judul event.
+- FR-12: Setelah check-in atau scan, panitia melihat data pemilik tiket (nama, email, kode tiket,
+  judul event, waktu check-in, panitia yang memindai). Jika ditolak karena sudah dipakai, panitia
+  melihat siapa pemiliknya, kapan check-in sebelumnya, dan siapa yang memindai waktu itu. Jika
+  ditolak karena tiket event lain, panitia melihat nama pemilik dan judul event asli tiket itu.
+- FR-13: Panitia melihat riwayat check-in per event (nama, email, waktu, panitia yang memindai,
+  terbaru di atas) beserta jumlah hadir dibanding jumlah tiket terklaim.
 
 ## Business Rules
 - BR-01: Kuota tidak pernah boleh kurang dari 0.
@@ -37,6 +43,7 @@ Pengguna: Mahasiswa, Panitia.
   (event_id), dan tiket hanya sah untuk event itu. Tiket event lain ditolak dan statusnya tetap
   ACTIVE. Check-in tanpa event_id ditolak (400).
 - BR-12: Setiap check-in mencatat panitia yang melakukannya (tickets.checked_in_by).
+- BR-13: Data pemilik tiket hanya untuk panitia, dan respons tidak pernah memuat password_hash.
 
 ## Non-Functional Requirements
 - NFR-01: Konkurensi: 100 request klaim bersamaan untuk sisa kuota 5 menghasilkan tepat 5 sukses.
@@ -74,14 +81,17 @@ Pengguna: Mahasiswa, Panitia.
 | DELETE /api/tickets/:id | tiket sudah CHECKED_IN | 409 |
 | DELETE /api/tickets/:id | bukan mahasiswa | 403 |
 | DELETE /api/tickets/:id | dua pembatalan bersamaan | 1x 200, kuota hanya +1 |
-| POST /api/checkin | kode valid, belum dipakai | 200, status CHECKED_IN, checked_in_by = panitia, berisi nama mahasiswa + judul event |
-| POST /api/checkin | tiket milik event lain | 409 "Tiket ini untuk event lain", tiket tetap ACTIVE |
+| POST /api/checkin | kode valid, belum dipakai | 200, status CHECKED_IN, checked_in_by = panitia, berisi nama + email pemilik, kode tiket, judul event, waktu check-in, nama panitia; tanpa password_hash |
+| POST /api/checkin | tiket milik event lain | 409 "Tiket ini untuk event lain" + nama pemilik dan judul event asli, tiket tetap ACTIVE |
 | POST /api/checkin | dua check-in bersamaan untuk kode yang sama | 1x 200, 1x 409 |
 | POST /api/checkin | bukan panitia | 403 |
 | POST /api/checkin | tanpa event_id | 400 |
 | POST /api/checkin | event_id bukan bilangan bulat positif | 400 |
-| POST /api/checkin | kode sudah dipakai | 409 |
+| POST /api/checkin | kode sudah dipakai | 409 + nama pemilik, waktu check-in pertama, nama panitia yang memindai |
 | POST /api/checkin | kode tidak ada | 404 |
+| GET /api/events/:id/checkins | panitia | 200, tiket CHECKED_IN terbaru di atas (nama, email, waktu, panitia) + jumlah hadir dan jumlah terklaim |
+| GET /api/events/:id/checkins | bukan panitia | 403 |
+| GET /api/events/:id/checkins | event tidak ada | 404 |
 | Tes konkurensi | 100 klaim, kuota 5 | 5x 201, 95x 409, kuota akhir 0 |
 
 ## Di luar ruang lingkup

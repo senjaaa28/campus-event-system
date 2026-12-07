@@ -18,11 +18,13 @@ export function clearSession() {
   localStorage.removeItem(USER_KEY)
 }
 
-// Error dari backend: status HTTP + pesan dari { error: "..." }.
+// Error dari backend: status HTTP + pesan dari { error: "..." }. data berisi seluruh body
+// error, misalnya data pemilik tiket pada 409 check-in.
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, data = {}) {
     super(message)
     this.status = status
+    this.data = data
   }
 }
 
@@ -52,7 +54,7 @@ export async function api(method, path, body) {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     if (res.status === 401 && session) onUnauthorized()
-    throw new ApiError(res.status, data.error || `Terjadi kesalahan (${res.status})`)
+    throw new ApiError(res.status, data.error || `Terjadi kesalahan (${res.status})`, data)
   }
   return data
 }

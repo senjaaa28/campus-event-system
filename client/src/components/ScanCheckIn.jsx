@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 import { api } from '../api'
-import { checkInRejectReason } from '../checkin'
+import { errorResult, successResult } from '../checkin'
+import CheckInResultCard from './CheckInResultCard'
 import EventSelect from './EventSelect'
 
 const READER_ID = 'qr-reader'
 const SAME_CODE_COOLDOWN_MS = 3000
-const RESULT_VISIBLE_MS = 4500
 
 // Pesan yang jelas untuk kegagalan membuka kamera.
 function cameraErrorMessage(err) {
@@ -35,8 +35,8 @@ async function stopScanner(scanner) {
   }
 }
 
-export default function ScanCheckIn({ events }) {
-  const [eventId, setEventId] = useState('')
+// eventId dipegang halaman Panitia agar sama dengan form manual dan panel riwayat.
+export default function ScanCheckIn({ events, eventId, onEventChange, onCheckedIn }) {
   const [scanning, setScanning] = useState(false)
   const [starting, setStarting] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -47,14 +47,19 @@ export default function ScanCheckIn({ events }) {
   const startPromiseRef = useRef(null)
   const busyRef = useRef(false)
   const lastScanRef = useRef({ code: null, time: 0 })
-  const eventIdRef = useRef('')
-  const resultTimerRef = useRef(null)
+  const eventIdRef = useRef(eventId)
+  const onCheckedInRef = useRef(onCheckedIn)
 
-  // Hentikan kamera dan timer saat halaman ditinggalkan, termasuk jika kamera
-  // masih dalam proses dibuka.
+  // Callback kamera dibuat sekali saat scan dimulai, jadi nilai terbaru dibaca lewat ref.
+  // Event boleh diganti saat kamera menyala; scan berikutnya memakai event baru.
+  useEffect(() => {
+    eventIdRef.current = eventId
+    onCheckedInRef.current = onCheckedIn
+  }, [eventId, onCheckedIn])
+
+  // Hentikan kamera saat halaman ditinggalkan, termasuk jika kamera masih dalam proses dibuka.
   useEffect(() => {
     return () => {
-      clearTimeout(resultTimerRef.current)
       const scanner = scannerRef.current
       if (!scanner) return
       Promise.resolve(startPromiseRef.current)
@@ -63,18 +68,12 @@ export default function ScanCheckIn({ events }) {
     }
   }, [])
 
-  function showResult(next) {
-    clearTimeout(resultTimerRef.current)
-    setResult({ ...next, key: Date.now() })
-    resultTimerRef.current = setTimeout(() => setResult(null), RESULT_VISIBLE_MS)
-  }
-
   async function handleDecoded(text) {
     const code = text.trim()
     const now = Date.now()
     const last = lastScanRef.current
     // Jangan kirim saat request masih berjalan, dan abaikan kode yang sama selama 3 detik.
-    if (busyRef.current) return
+    if (busyRef.current || !eventIdRef.current) return
     if (code === last.code && now - last.time < SAME_CODE_COOLDOWN_MS) return
 
     lastScanRef.current = { code, time: now }
@@ -85,14 +84,10 @@ export default function ScanCheckIn({ events }) {
         ticket_code: code,
         event_id: Number(eventIdRef.current),
       })
-      showResult({
-        type: 'success',
-        title: '✅ Check-in berhasil',
-        name: ticket.student_name,
-        event: ticket.event_title,
-      })
+      setResult(successResult(ticket))
+      onCheckedInRef.current()
     } catch (err) {
-      showResult({ type: 'error', title: '❌ Check-in ditolak', reason: checkInRejectReason(err) })
+      setResult(errorResult(err, code))
     } finally {
       // Jeda 3 detik dihitung sejak hasil terakhir, bukan sejak kode pertama terbaca.
       lastScanRef.current = { code, time: Date.now() }
@@ -104,7 +99,6 @@ export default function ScanCheckIn({ events }) {
   async function startScan() {
     setCameraError(null)
     setStarting(true)
-    eventIdRef.current = eventId
     const scanner = new Html5Qrcode(READER_ID, { verbose: false })
     scannerRef.current = scanner
     startPromiseRef.current = scanner.start(
@@ -139,12 +133,7 @@ export default function ScanCheckIn({ events }) {
       </h3>
       <p className="muted">Pilih event yang sedang dilayani, lalu arahkan kamera ke QR tiket peserta.</p>
 
-      <EventSelect
-        events={events}
-        value={eventId}
-        onChange={setEventId}
-        disabled={scanning || starting}
-      />
+      <EventSelect events={events} value={eventId} onChange={onEventChange} disabled={starting} />
 
       <div className="scan-stage">
         <div id={READER_ID} className="scan-video" />
@@ -163,21 +152,7 @@ export default function ScanCheckIn({ events }) {
         </p>
       )}
 
-      <div aria-live="polite">
-        {result && (
-          <div key={result.key} className={`scan-result ${result.type}`} role="status">
-            <strong>{result.title}</strong>
-            {result.type === 'success' ? (
-              <>
-                <span className="scan-result-name">{result.name}</span>
-                <span>{result.event}</span>
-              </>
-            ) : (
-              <span>{result.reason}</span>
-            )}
-          </div>
-        )}
-      </div>
+      {result && <CheckInResultCard key={result.key} result={result} onClose={() => setResult(null)} />}
 
       {scanning ? (
         <button type="button" className="ghost block" onClick={stopScan}>
@@ -194,6 +169,11 @@ export default function ScanCheckIn({ events }) {
         </button>
       )}
       {!eventId && !scanning && <p className="muted scan-hint">Pilih event dulu untuk mulai scan.</p>}
+      {!eventId && scanning && (
+        <p className="msg error" role="alert">
+          Pilih event lagi. Kode yang terbaca tidak dikirim sampai event dipilih.
+        </p>
+      )}
     </section>
   )
 }

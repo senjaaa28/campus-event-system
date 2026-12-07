@@ -1,11 +1,11 @@
 const HttpError = require('../utils/httpError');
 
 // Penangan error terakhir. Detail SQL/stack trace hanya dicatat di server,
-// client cukup menerima { error: "..." }.
+// client cukup menerima { error: "..." } (plus details dari HttpError bila ada).
 // Parameter next wajib ada (4 argumen) agar Express mengenalinya sebagai error handler.
 function errorHandler(err, req, res, next) {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ error: err.message });
+    return res.status(err.status).json({ error: err.message, ...err.details });
   }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Body JSON tidak valid' });

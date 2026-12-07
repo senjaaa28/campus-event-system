@@ -78,16 +78,54 @@ async function checkIn(ticketCode, rawEventId, panitiaId) {
 
   const checkedIn = await ticketRepository.markCheckedIn(code, panitiaId, eventId);
   if (!checkedIn) {
-    const ticket = await ticketRepository.findByCode(code);
+    // Penolakan tetap menyertakan data pemilik (FR-12) agar panitia tahu siapa dan kapan.
+    const ticket = await ticketRepository.findCheckInDetails(code);
     if (!ticket) {
       throw new HttpError(404, 'Tiket tidak ditemukan');
     }
     if (ticket.event_id !== eventId) {
-      throw new HttpError(409, 'Tiket ini untuk event lain');
+      throw new HttpError(409, 'Tiket ini untuk event lain', {
+        ticket: { student_name: ticket.student_name, event_title: ticket.event_title },
+      });
     }
-    throw new HttpError(409, 'Tiket sudah dipakai untuk check-in');
+    throw new HttpError(409, 'Tiket sudah dipakai untuk check-in', {
+      ticket: {
+        student_name: ticket.student_name,
+        student_email: ticket.student_email,
+        ticket_code: ticket.ticket_code,
+        event_title: ticket.event_title,
+        checked_in_at: ticket.checked_in_at,
+        checked_in_by_name: ticket.checked_in_by_name,
+      },
+    });
   }
   return ticketRepository.findCheckInDetails(code);
+}
+
+// Riwayat check-in satu event (FR-13). Ringkasan dan daftar dibaca dalam satu snapshot
+// transaksi baca-saja, sehingga jumlah hadir selalu sama dengan panjang daftar.
+async function getCheckinHistory(rawEventId) {
+  const eventId = parseEventId(rawEventId);
+  if (!eventId) {
+    throw new HttpError(404, 'Event tidak ditemukan');
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+    const summary = await ticketRepository.findCheckinSummary(conn, eventId);
+    if (!summary) {
+      throw new HttpError(404, 'Event tidak ditemukan');
+    }
+    const checkins = await ticketRepository.findCheckinsByEvent(conn, eventId);
+    await conn.commit();
+    return { ...summary, checkins };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
 
 // Id tiket dari URL; selain bilangan bulat positif dianggap tidak ada.
@@ -137,4 +175,4 @@ async function cancelTicket(rawTicketId, userId) {
   }
 }
 
-module.exports = { claimTicket, getMyTickets, checkIn, cancelTicket };
+module.exports = { claimTicket, getMyTickets, checkIn, getCheckinHistory, cancelTicket };

@@ -37,7 +37,7 @@ describe('Check-in: POST /api/checkin', () => {
     await h.pool.end();
   });
 
-  test('sukses: 200, CHECKED_IN, checked_in_by tercatat, nama mahasiswa + judul event', async () => {
+  test('sukses: 200, CHECKED_IN, data pemilik benar, tanpa password_hash', async () => {
     const code = await claimCode(eventId);
 
     const res = await checkIn({ ticket_code: code, event_id: eventId });
@@ -48,21 +48,37 @@ describe('Check-in: POST /api/checkin', () => {
     assert.ok(res.body.checked_in_at);
     assert.equal(res.body.checked_in_by, panitia.id);
     assert.equal(res.body.student_name, 'Test checkin-mhs 1');
+    assert.equal(res.body.student_email, `${h.emailPrefix}checkin-mhs-1@test.local`);
     assert.equal(res.body.event_title, 'Event Scan');
+    assert.equal(res.body.checked_in_by_name, 'Test checkin-panitia 1');
+    assert.ok(!JSON.stringify(res.body).includes('password_hash'));
+    assert.ok(!JSON.stringify(res.body).includes('$2b$'));
 
     const row = await ticketRow(code);
     assert.equal(row.status, 'CHECKED_IN');
     assert.equal(row.checked_in_by, panitia.id);
   });
 
-  test('kode sudah dipakai: 409', async () => {
+  test('kode sudah dipakai: 409 memuat nama, waktu check-in pertama, dan panitia pertama', async () => {
     const code = await claimCode(otherEventId);
-    assert.equal((await checkIn({ ticket_code: code, event_id: otherEventId })).status, 200);
+    const first = await checkIn({ ticket_code: code, event_id: otherEventId });
+    assert.equal(first.status, 200);
 
-    const res = await checkIn({ ticket_code: code, event_id: otherEventId });
+    // Panitia lain mencoba lagi: yang dilaporkan tetap check-in pertama.
+    const panitia2 = await h.createUser('panitia', 'checkin-panitia-dua');
+    const res = await checkIn({ ticket_code: code, event_id: otherEventId }, panitia2);
 
     assert.equal(res.status, 409);
-    assert.deepEqual(res.body, { error: 'Tiket sudah dipakai untuk check-in' });
+    assert.equal(res.body.error, 'Tiket sudah dipakai untuk check-in');
+    assert.deepEqual(res.body.ticket, {
+      student_name: 'Test checkin-mhs 1',
+      student_email: `${h.emailPrefix}checkin-mhs-1@test.local`,
+      ticket_code: code,
+      event_title: 'Event Lain',
+      checked_in_at: first.body.checked_in_at,
+      checked_in_by_name: 'Test checkin-panitia 1',
+    });
+    assert.ok(!JSON.stringify(res.body).includes('password_hash'));
   });
 
   test('scan dengan event_id yang cocok: 200, checked_in_by tercatat', async () => {
@@ -84,7 +100,10 @@ describe('Check-in: POST /api/checkin', () => {
     const res = await checkIn({ ticket_code: code, event_id: eventId });
 
     assert.equal(res.status, 409);
-    assert.deepEqual(res.body, { error: 'Tiket ini untuk event lain' });
+    assert.deepEqual(res.body, {
+      error: 'Tiket ini untuk event lain',
+      ticket: { student_name: 'Test checkin-lain 1', event_title: 'Event Lain' },
+    });
     const row = await ticketRow(code);
     assert.equal(row.status, 'ACTIVE');
     assert.equal(row.checked_in_at, null);
