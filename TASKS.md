@@ -17,9 +17,9 @@
 - [x] POST /api/events (panitia, validasi)
 
 ## 5. Tiket (inti)
-- [ ] POST /api/events/:id/claim (transaksi atomik)
-- [ ] GET /api/tickets/me
-- [ ] POST /api/checkin
+- [x] POST /api/events/:id/claim (transaksi atomik)
+- [x] GET /api/tickets/me
+- [x] POST /api/checkin
 
 ## 6. Tes
 - [ ] Tes klaim: sukses, habis, duplikat, event tidak ada

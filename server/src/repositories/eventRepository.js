@@ -26,4 +26,22 @@ async function create({ title, description, venue, eventDate, totalQuota, create
   return result.insertId;
 }
 
-module.exports = { findAll, findById, create };
+// Fungsi di bawah dipakai di dalam transaksi, jadi menerima koneksi (conn) dari service.
+
+// UPDATE bersyarat: kuota hanya berkurang jika masih >= 1. Tidak ada SELECT lebih dulu,
+// sehingga aman dari race condition. Mengembalikan true jika kuota berhasil dikurangi.
+async function decrementAvailableQuota(conn, id) {
+  const [result] = await conn.execute(
+    `UPDATE events SET available_quota = available_quota - 1
+     WHERE id = ? AND available_quota >= 1`,
+    [id]
+  );
+  return result.affectedRows === 1;
+}
+
+async function existsById(conn, id) {
+  const [rows] = await conn.execute('SELECT 1 FROM events WHERE id = ?', [id]);
+  return rows.length > 0;
+}
+
+module.exports = { findAll, findById, create, decrementAvailableQuota, existsById };

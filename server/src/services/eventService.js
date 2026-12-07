@@ -79,4 +79,4 @@ async function createEvent(input, createdBy) {
   return eventRepository.findById(id);
 }
 
-module.exports = { listEvents, getEvent, createEvent };
+module.exports = { listEvents, getEvent, createEvent, parseEventId };

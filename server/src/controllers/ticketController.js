@@ -1,0 +1,19 @@
+const ticketService = require('../services/ticketService');
+
+async function claim(req, res) {
+  const ticket = await ticketService.claimTicket(req.params.id, req.user.userId);
+  res.status(201).json(ticket);
+}
+
+async function myTickets(req, res) {
+  const tickets = await ticketService.getMyTickets(req.user.userId);
+  res.status(200).json(tickets);
+}
+
+async function checkIn(req, res) {
+  const { ticket_code: ticketCode } = req.body || {};
+  const ticket = await ticketService.checkIn(ticketCode);
+  res.status(200).json(ticket);
+}
+
+module.exports = { claim, myTickets, checkIn };
