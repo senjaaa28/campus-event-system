@@ -22,9 +22,9 @@
 - [x] POST /api/checkin
 
 ## 6. Tes
-- [ ] Tes klaim: sukses, habis, duplikat, event tidak ada
-- [ ] Tes check-in: sukses, kode dipakai, kode tidak ada
-- [ ] Tes konkurensi: 100 klaim paralel, kuota 5 -> tepat 5 sukses, kuota akhir 0
+- [x] Tes klaim: sukses, habis, duplikat, event tidak ada
+- [x] Tes check-in: sukses, kode dipakai, kode tidak ada
+- [x] Tes konkurensi: 100 klaim paralel, kuota 5 -> tepat 5 sukses, kuota akhir 0
 
 ## 7. Client
 - [ ] Halaman login
