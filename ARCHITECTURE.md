@@ -1,0 +1,55 @@
+# Architecture - Campus Event System
+
+## Stack
+React (Vite) -> Express REST API (MVC berlapis) -> MySQL (InnoDB)
+
+## Struktur
+```
+/client                 React app
+/server
+  /src
+    /routes             definisi endpoint saja
+    /controllers        baca request, panggil service, kirim response
+    /services           aturan bisnis + transaksi DB
+    /repositories       query SQL (parameterized)
+    /middleware         auth (JWT), requireRole, errorHandler
+    db.js               connection pool
+  /sql/schema.sql       tabel + seed
+  /tests/concurrency.test.js
+```
+Alur: route -> controller -> service -> repository -> MySQL.
+
+## Skema Database
+- users(id PK, name, email UNIQUE, password_hash, role ENUM('mahasiswa','panitia'))
+- events(id PK, title, description, venue, event_date, total_quota, available_quota,
+  created_by FK users.id,
+  CHECK (available_quota >= 0 AND available_quota <= total_quota))
+- tickets(id PK, event_id FK events.id, user_id FK users.id,
+  ticket_code CHAR(36) UNIQUE, status ENUM('ACTIVE','CHECKED_IN') DEFAULT 'ACTIVE',
+  created_at, checked_in_at NULL,
+  UNIQUE (event_id, user_id))
+
+## Kontrak API
+| Method | Path | Role | Fungsi |
+|---|---|---|---|
+| POST | /api/auth/login | publik | login |
+| GET | /api/events | login | daftar event |
+| GET | /api/events/:id | login | detail event |
+| POST | /api/events | panitia | buat event |
+| POST | /api/events/:id/claim | mahasiswa | klaim tiket |
+| GET | /api/tickets/me | mahasiswa | tiket saya |
+| POST | /api/checkin | panitia | check-in `{ "ticket_code": "..." }` |
+
+Error format: `{ "error": "pesan singkat" }`
+
+## Alur klaim tiket (inti 30%)
+Dalam satu transaksi (`BEGIN ... COMMIT`):
+1. `UPDATE events SET available_quota = available_quota - 1 WHERE id = ? AND available_quota >= 1`
+2. Jika `affectedRows = 0`: cek event ada (404) atau habis (409), lalu ROLLBACK.
+3. `INSERT INTO tickets (...)`. Jika error duplikat (UNIQUE event_id+user_id): ROLLBACK, kirim 409.
+4. COMMIT, kirim 201 + data tiket.
+Jangan baca kuota dulu lalu update (SELECT lalu UPDATE) karena rawan race condition.
+
+## Alur check-in
+`UPDATE tickets SET status='CHECKED_IN', checked_in_at=NOW() WHERE ticket_code = ? AND status='ACTIVE'`
+`affectedRows = 0` -> cek kode ada (404) atau sudah dipakai (409).

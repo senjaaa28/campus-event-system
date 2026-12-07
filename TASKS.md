@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. Setup
+- [x] Inisialisasi /server (Express, mysql2, bcrypt, jsonwebtoken, dotenv) dan /client (Vite React)
+- [x] .env.example, .gitignore, db.js (pool)
+
+## 2. Database
+- [x] schema.sql: users, events, tickets + constraint
+- [x] Seed: 1 panitia, 3 mahasiswa, 1 event kuota 5
+
+## 3. Auth
+- [ ] POST /api/auth/login (bcrypt + JWT)
+- [ ] Middleware auth dan requireRole
+
+## 4. Event
+- [ ] GET /api/events, GET /api/events/:id
+- [ ] POST /api/events (panitia, validasi)
+
+## 5. Tiket (inti)
+- [ ] POST /api/events/:id/claim (transaksi atomik)
+- [ ] GET /api/tickets/me
+- [ ] POST /api/checkin
+
+## 6. Tes
+- [ ] Tes klaim: sukses, habis, duplikat, event tidak ada
+- [ ] Tes check-in: sukses, kode dipakai, kode tidak ada
+- [ ] Tes konkurensi: 100 klaim paralel, kuota 5 -> tepat 5 sukses, kuota akhir 0
+
+## 7. Client
+- [ ] Halaman login
+- [ ] Daftar event + tombol Klaim (tampilkan pesan "kuota habis")
+- [ ] Halaman Tiket Saya (QR dari ticket_code)
+- [ ] Halaman Panitia: buat event + check-in
+
+## 8. Final
+- [ ] README (cara install dan jalankan)
+- [ ] Siapkan demo: jalankan tes konkurensi di depan dosen

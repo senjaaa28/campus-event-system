@@ -1,0 +1,46 @@
+# Requirements - Campus Event System
+
+## Ringkasan
+Sistem pendaftaran event kampus dengan tiket berkuota terbatas dan check-in QR.
+Pengguna: Mahasiswa, Panitia.
+
+## Functional Requirements
+- FR-01: Login (email + password). Role: `mahasiswa` atau `panitia`.
+- FR-02: Semua pengguna login dapat melihat daftar event dan detail event (termasuk sisa kuota).
+- FR-03: Panitia dapat membuat event (judul, deskripsi, lokasi, tanggal, kuota).
+- FR-04: Mahasiswa dapat mengklaim 1 tiket per event.
+- FR-05: Mahasiswa dapat melihat tiket miliknya beserta kode tiket (ditampilkan sebagai QR).
+- FR-06: Panitia dapat check-in tiket dengan memasukkan atau memindai kode tiket.
+
+## Business Rules
+- BR-01: Kuota tidak pernah boleh kurang dari 0.
+- BR-02: Satu mahasiswa maksimal 1 tiket per event.
+- BR-03: Klaim ditolak jika kuota habis.
+- BR-04: Satu tiket hanya bisa check-in sekali.
+- BR-05: Hanya `panitia` yang boleh membuat event dan check-in.
+- BR-06: Pengurangan kuota dan pembuatan tiket harus atomik (all-or-nothing).
+
+## Non-Functional Requirements
+- NFR-01: Konkurensi: 100 request klaim bersamaan untuk sisa kuota 5 menghasilkan tepat 5 sukses.
+- NFR-02: Password disimpan sebagai hash (bcrypt).
+- NFR-03: Semua query memakai parameterized query.
+- NFR-04: Error tidak membocorkan SQL atau stack trace.
+
+## Acceptance Criteria
+| Endpoint | Kondisi | Status |
+|---|---|---|
+| POST /api/auth/login | kredensial benar | 200 + token |
+| POST /api/auth/login | kredensial salah | 401 |
+| POST /api/events | bukan panitia | 403 |
+| POST /api/events | data tidak valid (kuota < 1, judul kosong) | 400 |
+| POST /api/events/:id/claim | berhasil | 201, kuota -1 |
+| POST /api/events/:id/claim | event tidak ada | 404 |
+| POST /api/events/:id/claim | kuota habis | 409 |
+| POST /api/events/:id/claim | sudah punya tiket event ini | 409 |
+| POST /api/checkin | kode valid, belum dipakai | 200, status CHECKED_IN |
+| POST /api/checkin | kode sudah dipakai | 409 |
+| POST /api/checkin | kode tidak ada | 404 |
+| Tes konkurensi | 100 klaim, kuota 5 | 5x 201, 95x 409, kuota akhir 0 |
+
+## Di luar ruang lingkup
+Pembayaran, email, pembatalan tiket, refresh token, pagination.

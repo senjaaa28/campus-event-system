@@ -1,0 +1,17 @@
+{
+  "name": "campus-event-server",
+  "version": "1.0.0",
+  "description": "Campus Event System REST API",
+  "main": "src/db.js",
+  "scripts": {},
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.26.1"
+  }
+}
